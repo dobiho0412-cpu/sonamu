@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>쓰레기 낚시왕</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 배 위에서 낚싯대를 던지는 느긋하지만 긴장감 있는 분리수거 게임
+   IDEA: 낚싯배 뱃전에서 바라본 1인칭 바다 — 낚싯대로 쓰레기를 건져 갑판의 분리수거함에 넣는다
+   PICTURE: 수평선과 떠다니는 쓰레기, 오른쪽 아래에서 뻗은 낚싯대와 낚싯줄, 아래쪽 나무 뱃전
+   COLOUR and TYPE: 하늘·바다 파랑, 나무 갈색, 노랑 찌 / Jua + Gowun Dodum
+   LAYOUT: 위 가운데 시간·목숨·점수, 아래 가운데 릴 감기 버튼과 분리수거판 */
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#0b4f80;color:#0d2a40;font:16px/1.5 "Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden;word-break:keep-all;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:none;gap:8px;pointer-events:none;z-index:5}
+.on-game .hud{display:flex}
+.hud>div{background:rgba(255,255,255,.94);border-radius:18px;padding:4px 16px;font-family:Jua,sans-serif;font-size:clamp(19px,3.2vw,28px);white-space:nowrap;box-shadow:0 4px 0 rgba(0,0,0,.18);display:flex;align-items:center;gap:8px}
+.hud small{font-size:.6em;color:#4b6478}
+.hud .low{background:#ff6b4a;color:#fff}.hud .low small{color:#fff}
+.hearts{display:flex;gap:3px}
+.hearts svg{width:26px;height:26px}
+.hearts svg.lost{opacity:.22;filter:grayscale(1)}
+.toast{position:fixed;top:calc(max(10px,env(safe-area-inset-top)) + 62px);left:50%;transform:translateX(-50%);background:rgba(255,255,255,.97);border-radius:16px;padding:8px 18px;font-size:clamp(15px,2.2vw,18px);box-shadow:0 6px 16px rgba(0,0,0,.25);opacity:0;transition:opacity .25s;pointer-events:none;z-index:6;width:max-content;max-width:88vw;text-align:center}
+.toast.on{opacity:1}
+.toast b{font-family:Jua,sans-serif;font-weight:400}
+.toast.good b{color:#137a4b}.toast.bad b{color:#c62d16}
+.reel{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:8px;z-index:6}
+.reel.on{display:flex}
+.reel .bar{width:min(320px,70vw);height:16px;background:rgba(255,255,255,.6);border-radius:999px;overflow:hidden;box-shadow:inset 0 2px 4px rgba(0,0,0,.2)}
+.reel .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd23f,#ff8a3d)}
+.reel button{border:0;border-radius:24px;padding:14px 34px;min-height:64px;font-family:Jua,sans-serif;font-size:26px;background:#ffd23f;box-shadow:0 6px 0 #c79a00;touch-action:none}
+.reel button:active{transform:translateY(4px);box-shadow:0 2px 0 #c79a00}
+.sort{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(255,255,255,.97);border-radius:22px;padding:12px 14px 14px;display:none;z-index:6;width:min(560px,94vw);box-shadow:0 10px 26px rgba(0,0,0,.35);text-align:center}
+.sort.on{display:block}
+.sort .what{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:8px;font-size:17px}
+.sort .what img{width:64px;height:64px}
+.sort .what b{font-family:Jua,sans-serif;font-weight:400;font-size:24px}
+.bins{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.bins button{border:0;border-radius:14px;padding:6px 0 4px;min-height:84px;background:#f1f6fa;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Jua,sans-serif;font-size:16px}
+.bins button img{width:48px;height:50px}
+.bins button:active{background:#ffd23f}
+.bins button:focus-visible,.btn:focus-visible,.reel button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(4,30,56,.55);z-index:10;overflow:auto}
+.ov.on{display:flex}
+.card{background:#fff;border-radius:24px;padding:22px 22px 18px;width:min(100%,560px);box-shadow:0 20px 50px rgba(0,0,0,.35);text-align:center;max-height:100%;overflow:auto}
+.card h1{font-family:Jua,sans-serif;font-weight:400;font-size:clamp(36px,7vw,50px);line-height:1.05;margin:4px 0 8px;color:#0b4f80}
+.card h2{font-family:Jua,sans-serif;font-weight:400;font-size:clamp(28px,6vw,38px);line-height:1.1;margin:0 0 6px;color:#0b4f80}
+.card h3{font-family:Jua,sans-serif;font-weight:400;font-size:20px;margin:14px 0 6px}
+.art{width:100%;height:120px;display:block}
+.rules{text-align:left;margin:8px 0 12px;padding-left:22px}
+.rules li{margin:4px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;margin:8px 0}
+.row input{flex:1 1 200px;font-size:20px;padding:12px 14px;border-radius:14px;border:3px solid #b9d3e6;outline:none;min-height:54px;text-align:center}
+.row input:focus{border-color:#2f80ed}
+.need{color:#c62d16;font-size:15px;min-height:22px}
+.btn{border:0;border-radius:16px;padding:12px 26px;min-height:52px;font-family:Jua,sans-serif;font-size:22px;background:#ff6b4a;color:#fff;box-shadow:0 4px 0 #c7442a;margin:4px}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #c7442a}
+.btn.ghost{background:#eef5fb;color:#0d2a40;box-shadow:0 3px 0 #c5d6e4;font-size:18px;text-decoration:none;display:inline-flex;align-items:center}
+.big{font-family:Jua,sans-serif;font-size:clamp(54px,14vw,84px);line-height:1;color:#ff6b4a}
+.stats{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:8px 0}
+.stats span{background:#f1f6fa;border-radius:999px;padding:2px 12px;font-size:15px}
+.rank{width:100%;border-collapse:collapse;font-size:15px;text-align:left}
+.rank td{padding:4px 6px;border-bottom:1px solid #e6eef5}
+.rank td.n{text-align:right;white-space:nowrap;font-family:Jua,sans-serif;font-size:17px}
+.rank tr.new td{background:#fff4c2}
+.tips{list-style:none;margin:0;padding:0;text-align:left;display:grid;gap:6px}
+.tips li{display:flex;gap:10px;align-items:center;background:#f1f8f4;border-radius:12px;padding:6px 10px;font-size:15px}
+.tips img{width:36px;height:36px;flex:none}
+.tips b{font-family:Jua,sans-serif;font-weight:400}
+.muted{color:#6a8399;font-size:14px}
+.link{display:inline-block;margin-top:6px;color:#4b6478}
+.clear{border:0;background:none;color:#8aa0b2;font-size:14px;text-decoration:underline;min-height:44px}
+@media(max-height:560px){.bins button{min-height:66px}.bins button img{width:36px;height:38px}.sort .what img{width:44px;height:44px}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="hud">
+  <div id="timeBox"><small>남은 시간</small><span id="time">3:00</span></div>
+  <div><small>목숨</small><span class="hearts" id="hearts"></span></div>
+  <div><small>점수</small><span id="score">0</span></div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="reel" id="reel"><div class="bar"><i id="reelBar"></i></div><button id="reelBtn">릴 감기! 빠르게 콕콕</button></div>
+<div class="sort" id="sort">
+  <div class="what"><img id="sortImg" alt=""><span><b id="sortName"></b><br>어느 통에 넣을까요?</span></div>
+  <div class="bins" id="bins"></div>
+</div>
+
+<section class="ov on" id="startOv"><div class="card">
+  <svg class="art" id="art" viewBox="0 0 400 120" aria-hidden="true"></svg>
+  <h1>쓰레기 낚시왕</h1>
+  <ol class="rules">
+    <li>배 위에서 낚싯대로 바다에 떠다니는 쓰레기를 건져요. 가까이 온 쓰레기를 <b>콕</b> 누르면 낚싯줄이 날아가요.</li>
+    <li>쓰레기가 걸리면 <b>릴 감기</b> 버튼을 빠르게 눌러 끌어 올려요.</li>
+    <li>건진 쓰레기를 알맞은 통에 넣으면 <b>+5점</b>, 틀리면 <b>−5점</b>이고 <b>목숨이 1개</b> 줄어요.</li>
+    <li>목숨은 <b>4개</b>, 시간은 <b>3분</b>! 목숨을 모두 잃거나 시간이 끝나면 게임이 끝나요.</li>
+    <li>올바르게 분리할 때마다 <b>해양 쓰레기를 줄이는 방법</b>이 나와요.</li>
+  </ol>
+  <div class="row"><input id="name" maxlength="8" placeholder="닉네임을 써요 (8글자까지)" autocomplete="off"></div>
+  <div class="need" id="need"></div>
+  <button class="btn" id="startBtn">낚시 시작</button>
+  <div><a class="link" href="index.html">← 게임 목록으로</a></div>
+</div></section>
+
+<section class="ov" id="endOv"><div class="card">
+  <h2 id="endT">낚시 끝!</h2>
+  <p class="muted" id="endSub"></p>
+  <div id="endName"></div>
+  <div class="big"><span id="endScore">0</span><span style="font-size:.45em">점</span></div>
+  <div class="stats" id="endStats"></div>
+  <p id="endRank"></p>
+  <h3>해양 쓰레기를 줄이는 방법</h3>
+  <ul class="tips" id="tips"></ul>
+  <h3>이 기기의 기록 순위</h3>
+  <table class="rank" id="rank"></table>
+  <div class="row"><button class="btn" id="againBtn">다시 하기</button><a class="btn ghost" href="index.html">게임 목록</a></div>
+  <button class="clear" id="clearBtn">기록 모두 지우기</button>
+</div></section>
+
+<script>
+{
+/* ---------- 설정 (숫자를 바꾸면 규칙이 바뀌어요) ---------- */
+const GAME_TIME = 180, LIVES = 4, RIGHT = 5, WRONG = 5;
+
+const CATS = [
+  {id:'plastic', name:'플라스틱', color:'#2f80ed'},
+  {id:'can', name:'캔·고철', color:'#e0484d'},
+  {id:'glass', name:'유리병', color:'#1fa36b'},
+  {id:'paper', name:'종이', color:'#c98a3c'},
+  {id:'vinyl', name:'비닐', color:'#8e5bd6'}
+];
+const KINDS = [
+  {cat:'plastic', name:'플라스틱 병', tip:'물병이나 텀블러를 가지고 다니면 바다로 가는 플라스틱 병이 줄어요.', svg:'<rect x="27" y="4" width="10" height="7" rx="2" fill="#2f80ed"/><path d="M26 11h12v5c6 4 8 8 8 14v24a6 6 0 0 1-6 6H24a6 6 0 0 1-6-6V30c0-6 2-10 8-14z" fill="#bfe6ff" stroke="#5aa9d6" stroke-width="2"/><rect x="18" y="32" width="28" height="12" fill="#ff8a3d"/><path d="M24 24v28" stroke="#fff" stroke-width="3" opacity=".8" stroke-linecap="round"/>'},
+  {cat:'plastic', name:'플라스틱 컵', tip:'카페에서는 다회용 컵이나 텀블러에 담아 달라고 해요.', svg:'<path d="M38 14l7-12" stroke="#ff5a7a" stroke-width="4" stroke-linecap="round"/><path d="M14 18h36l-5 40a4 4 0 0 1-4 4H23a4 4 0 0 1-4-4z" fill="#e8f6ff" stroke="#7bb8db" stroke-width="2"/><path d="M18.5 34h27l-1.5 13h-24z" fill="#8b5a3c" opacity=".55"/><rect x="11" y="13" width="42" height="7" rx="3" fill="#cfe9f7" stroke="#7bb8db" stroke-width="2"/>'},
+  {cat:'plastic', name:'세제 통', tip:'다 쓴 세제 통은 리필 가게에서 다시 채워 쓰면 새 통이 필요 없어요.', svg:'<rect x="21" y="5" width="11" height="8" rx="2" fill="#2f80ed"/><path d="M20 13h14l4 6h6a6 6 0 0 1 6 6v31a6 6 0 0 1-6 6H20a6 6 0 0 1-6-6V19a6 6 0 0 1 6-6z" fill="#ffb02e" stroke="#d98a00" stroke-width="2"/><rect x="37" y="23" width="7" height="12" rx="3" fill="#d98a00"/><rect x="18" y="38" width="24" height="16" rx="3" fill="#fff"/><circle cx="25" cy="46" r="3" fill="#7cc4ff"/><circle cx="33" cy="44" r="4" fill="#7cc4ff"/>'},
+  {cat:'can', name:'음료 캔', tip:'캔은 비우고 헹궈서 분리배출하면 새 캔으로 다시 태어나요.', svg:'<rect x="18" y="10" width="28" height="46" rx="5" fill="#e0484d"/><ellipse cx="32" cy="56" rx="14" ry="4" fill="#b8323a"/><ellipse cx="32" cy="10" rx="14" ry="4" fill="#d3d8de" stroke="#9aa1ab"/><rect x="29" y="7" width="7" height="3" rx="1.5" fill="#7d838c"/><rect x="21" y="15" width="4" height="36" rx="2" fill="#fff" opacity=".45"/><path d="M28 28h12M28 35h12" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'},
+  {cat:'can', name:'참치 캔', tip:'먹을 만큼만 사고, 빈 캔은 깨끗이 씻어 분리배출해요.', svg:'<ellipse cx="32" cy="44" rx="22" ry="8" fill="#7d858f"/><rect x="10" y="26" width="44" height="18" fill="#3b7dd8"/><ellipse cx="32" cy="26" rx="22" ry="8" fill="#d7dce2" stroke="#9aa1ab" stroke-width="2"/><ellipse cx="32" cy="26" rx="15" ry="5" fill="none" stroke="#9aa1ab" stroke-width="2"/><path d="M20 36c6-5 14-5 20 0-6 5-14 5-20 0zm20 0l6-4v8z" fill="#fff"/>'},
+  {cat:'glass', name:'초록 유리병', tip:'빈 병을 가게에 돌려주면 보증금을 받고, 병은 씻어서 다시 쓰여요.', svg:'<rect x="27" y="3" width="10" height="7" rx="1" fill="#0d6b44"/><path d="M28 10h8v12c7 3 10 8 10 14v20a5 5 0 0 1-5 5H23a5 5 0 0 1-5-5V36c0-6 3-11 10-14z" fill="#2fbf7a" stroke="#138a55" stroke-width="2"/><rect x="18" y="38" width="28" height="12" fill="#fff6d8"/><path d="M24 30v24" stroke="#d9ffe9" stroke-width="3" stroke-linecap="round"/>'},
+  {cat:'glass', name:'갈색 유리병', tip:'유리병은 깨끗이 씻어서 꽃병이나 양념병으로 다시 써요.', svg:'<rect x="28" y="2" width="8" height="6" rx="1" fill="#e5b23a"/><path d="M29 8h6v16c5 2 8 6 8 11v22a5 5 0 0 1-5 5H26a5 5 0 0 1-5-5V35c0-5 3-9 8-11z" fill="#a0582a" stroke="#6e3816" stroke-width="2"/><rect x="21" y="40" width="22" height="10" fill="#ffe08a"/><path d="M26 33v22" stroke="#e7a777" stroke-width="3" stroke-linecap="round"/>'},
+  {cat:'paper', name:'종이 상자', tip:'택배 상자는 다시 쓰거나, 테이프를 떼고 접어서 재활용해요.', svg:'<path d="M8 24l24-10 24 10v28l-24 10-24-10z" fill="#d49a5a"/><path d="M8 24l24-10 24 10-24 10z" fill="#e6b67b"/><path d="M20 19l24 10v8" stroke="#f3e2c2" stroke-width="5" fill="none"/><path d="M8 24l24 10 24-10M32 34v28" stroke="#a8702f" stroke-width="2" fill="none"/>'},
+  {cat:'paper', name:'신문지', tip:'다 읽은 신문지는 포장지나 청소할 때 한 번 더 써요.', svg:'<path d="M10 14h40l4 4v36H14l-4-4z" fill="#f2f2ec" stroke="#9a9a90" stroke-width="2"/><rect x="16" y="20" width="32" height="7" fill="#555"/><path d="M16 33h14M16 38h14M16 43h14M16 48h14" stroke="#9a9a90" stroke-width="2.5"/><rect x="34" y="32" width="14" height="17" fill="#b9c4cc"/>'},
+  {cat:'vinyl', name:'비닐봉지', tip:'장 볼 때 장바구니를 챙기면 바다로 날아가는 비닐봉지가 줄어요.', svg:'<path d="M18 24c0-10 4-14 8-14s6 6 6 14M32 24c0-8 2-14 6-14s8 4 8 14" fill="none" stroke="#c8d3e0" stroke-width="4"/><path d="M12 22h40l-4 36a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4z" fill="#f4f8fc" stroke="#b6c3d3" stroke-width="2"/><path d="M22 32l4 20M34 30l2 22" stroke="#d6e0ea" stroke-width="2"/>'},
+  {cat:'vinyl', name:'과자 봉지', tip:'바닷가나 계곡에서 먹은 과자 봉지는 꼭 집으로 가져와 버려요.', svg:'<path d="M14 8l4 3 4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3v46l-4 3-4-3-4 3-4-3-4 3-4-3-4 3-4-3-4 3z" fill="#ff5a7a"/><circle cx="32" cy="33" r="11" fill="#ffd23f"/><path d="M27 33h10M32 28v10" stroke="#ff8a3d" stroke-width="3" stroke-linecap="round"/><path d="M14 17h36M14 50h36" stroke="#fff" stroke-width="2" opacity=".6"/>'}
+];
+const svgURI = (inner, vb) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + (vb || '0 0 64 64') + '">' + inner + '</svg>');
+const binSvg = c => '<rect x="6" y="6" width="48" height="9" rx="4" fill="' + c + '"/><rect x="22" y="1" width="16" height="7" rx="3" fill="' + c + '"/><path d="M10 17h40l-4 41a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4z" fill="' + c + '"/><path d="M10 17h40l-.6 6H10.6z" fill="#000" opacity=".18"/><path d="M23 28v24M30 28v24M37 28v24" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".5"/>';
+const imgs = KINDS.map(k => { const i = new Image(); i.src = svgURI(k.svg); return i; });
+const binImgs = CATS.map(c => { const i = new Image(); i.src = svgURI(binSvg(c.color), '0 0 60 62'); return i; });
+const HEART = '<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z" fill="#ff4d6d"/></svg>';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hasB = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c <= 11171 && c % 28 !== 0; };
+const eun = w => w + (hasB(w) ? '은' : '는');
+const iga = w => w + (hasB(w) ? '이' : '가');
+const rnd = (a, b) => a + Math.random() * (b - a);
+const catOf = id => CATS.find(c => c.id === id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+const FOV = 1.25, CAMH = 3, REACH = 34;
+const KEY = 'sonamu-trash-fishing-records';
+let W = 0, H = 0, dpr = 1;
+let phase = 'menu', tl = GAME_TIME, score = 0, lives = LIVES, right = 0, wrong = 0, items = [], spawnT = 0, nextId = 1;
+let hook = null, caught = null, reelP = 0, reelHold = false, tipsSeen = [], lastRecord = null, clearArm = 0, nick = '';
+
+function resize() { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; }
+addEventListener('resize', resize); resize();
+function load() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (_) { return []; } }
+function save(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (_) {} }
+let toastT = 0;
+function toast(html, kind) { const t = $('toast'); t.innerHTML = html; t.className = 'toast on ' + (kind || ''); clearTimeout(toastT); toastT = setTimeout(() => t.className = 'toast', 2800); }
+
+function focal() { return (W / 2) / Math.tan(FOV / 2); }
+function horizon(t) { return H * .34 + Math.sin(t * 1.2) * 5; }
+function project(a, d, t) {
+  const f = focal(); if (Math.abs(a) > FOV / 2 + .3) return null;
+  return {x: W / 2 + Math.tan(a) * f, y: horizon(t) + CAMH * f / d, s: Math.min(1.6 * f / d, H * .25)};
+}
+function rodTip(t) { return {x: W * .7 + Math.sin(t * 1.4) * 4, y: H * .38 + Math.sin(t * 1.2) * 5}; }
+
+/* ---------- 흐름 ---------- */
+function fmt(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function hud() {
+  $('time').textContent = fmt(tl);
+  $('timeBox').classList.toggle('low', tl <= 20);
+  $('score').textContent = score;
+  $('hearts').innerHTML = Array.from({length: LIVES}, (_, i) => HEART.replace('<svg', '<svg class="' + (i < lives ? '' : 'lost') + '"')).join('');
+}
+function start() {
+  nick = ($('name').value || '').replace(/[<>&"'\n\r\t]/g, '').trim().slice(0, 8);
+  if (!nick) { $('need').textContent = '닉네임을 먼저 써 주세요!'; $('name').focus(); return; }
+  $('need').textContent = '';
+  phase = 'play'; tl = GAME_TIME; score = 0; lives = LIVES; right = 0; wrong = 0; items = []; hook = null; caught = null; tipsSeen = [];
+  for (let i = 0; i < 5; i++) spawn(rnd(16, 50));
+  $('startOv').classList.remove('on'); $('endOv').classList.remove('on');
+  document.body.className = 'on-game'; hud();
+  toast('가까이 다가온 쓰레기를 <b>콕</b> 눌러 낚싯줄을 던져요!');
+}
+function spawn(d) { items.push({id: nextId++, k: Math.random() * KINDS.length | 0, a: rnd(-.55, .55), va: rnd(-.04, .04), d: d || rnd(46, 56), v: rnd(3.5, 6), ph: rnd(0, 6), rot: rnd(-.4, .4)}); }
+function cast(it, p) {
+  phase = 'cast'; items = items.filter(x => x !== it);
+  hook = {fx: p.x, fy: p.y, t: 0}; caught = {k: it.k, x: p.x, y: p.y - p.s * .35, s: p.s};
+}
+function startReel() { phase = 'reel'; reelP = 0; $('reelBar').style.width = '0%'; $('reel').classList.add('on'); }
+function doneReel() {
+  phase = 'sort'; $('reel').classList.remove('on'); reelHold = false;
+  $('sortImg').src = imgs[caught.k].src; $('sortName').textContent = KINDS[caught.k].name;
+  $('sort').classList.add('on');
+}
+function sortInto(cat) {
+  if (phase !== 'sort') return;
+  const k = KINDS[caught.k], c = catOf(cat), ans = catOf(k.cat);
+  $('sort').classList.remove('on');
+  if (k.cat === cat) {
+    score += RIGHT; right++;
+    if (!tipsSeen.includes(caught.k)) tipsSeen.push(caught.k);
+    toast('<b>딩동댕! +' + RIGHT + '점</b> ' + k.tip, 'good');
+  } else {
+    score = Math.max(0, score - WRONG); wrong++; lives--;
+    toast('<b>앗! −' + WRONG + '점, 목숨 −1</b> ' + eun(k.name) + ' ' + iga(c.name) + ' 아니라 ' + ans.name + ' 통이에요.', 'bad');
+  }
+  caught = null; hook = null; hud();
+  if (lives <= 0) { finish('목숨을 모두 잃었어요'); return; }
+  phase = 'play';
+}
+function finish(reason) {
+  phase = 'over'; document.body.className = ''; hook = null; caught = null;
+  $('reel').classList.remove('on'); $('sort').classList.remove('on'); $('toast').className = 'toast';
+  const list = load();
+  const rec = {n: nick, s: score, r: right, w: wrong, d: new Date().toISOString().slice(0, 10), id: Date.now()};
+  list.push(rec); list.sort((a, b) => b.s - a.s || a.id - b.id); save(list.slice(0, 50)); lastRecord = rec.id;
+  const rank = list.findIndex(r => r.id === rec.id) + 1;
+  $('endT').textContent = lives <= 0 ? '목숨을 모두 잃었어요!' : '낚시 끝!';
+  $('endSub').textContent = reason;
+  $('endName').textContent = nick + ' 님의 점수';
+  $('endScore').textContent = score;
+  $('endStats').innerHTML = '<span>맞게 분리 ' + right + '번</span><span>틀린 분리 ' + wrong + '번</span><span>남은 목숨 ' + Math.max(0, lives) + '개</span>';
+  $('endRank').innerHTML = '이 기기 기록 중 <b>' + rank + '등</b>이에요' + (rank === 1 && list.length > 1 ? ' — 최고 기록!' : '');
+  $('tips').innerHTML = tipsSeen.length
+    ? tipsSeen.map(k => '<li><img src="' + imgs[k].src + '" alt=""><span><b>' + KINDS[k].name + '</b> · ' + KINDS[k].tip + '</span></li>').join('')
+    : '<li>이번에는 맞게 분리한 쓰레기가 없어요. 다음엔 통에 그려진 이름을 잘 보고 골라 봐요!</li>';
+  renderRank(); $('endOv').classList.add('on');
+}
+function renderRank() {
+  const list = load().slice(0, 10);
+  $('rank').innerHTML = list.length
+    ? list.map((r, i) => '<tr' + (r.id === lastRecord ? ' class="new"' : '') + '><td>' + (i + 1) + '등</td><td>' + esc(r.n) + '</td><td class="muted">' + esc(r.d) + ' · 맞음 ' + (+r.r) + ' / 틀림 ' + (+r.w) + '</td><td class="n">' + (+r.s) + '점</td></tr>').join('')
+    : '<tr><td>아직 기록이 없어요</td></tr>';
+}
+
+/* ---------- 입력 ---------- */
+cv.addEventListener('pointerdown', e => {
+  if (phase !== 'play') return;
+  const t = performance.now() / 1000;
+  let best = null, bd = 1e9, far = false;
+  for (const it of items) {
+    const p = project(it.a, it.d, t); if (!p) continue;
+    const dd = Math.hypot(e.clientX - p.x, e.clientY - (p.y - p.s * .35));
+    if (dd < Math.max(p.s * .8, 38)) { if (it.d <= REACH) { if (dd < bd) { bd = dd; best = {it, p}; } } else far = true; }
+  }
+  if (best) cast(best.it, best.p);
+  else if (far) toast('아직 너무 멀어요. 노란 동그라미가 생기면 던져요!');
+});
+const rb = $('reelBtn');
+rb.addEventListener('pointerdown', e => { e.preventDefault(); if (phase !== 'reel') return; reelP = Math.min(1, reelP + .2); reelHold = true; });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => rb.addEventListener(ev, () => reelHold = false));
+addEventListener('keydown', e => {
+  if (phase === 'reel' && (e.code === 'Space' || e.code === 'Enter')) { reelP = Math.min(1, reelP + .2); e.preventDefault(); }
+  if (phase === 'sort' && /^Digit[1-5]$/.test(e.code)) sortInto(CATS[+e.code.slice(5) - 1].id);
+});
+$('bins').innerHTML = CATS.map((c, i) => '<button data-cat="' + c.id + '"><img src="' + binImgs[i].src + '" alt="">' + c.name + '</button>').join('');
+$('bins').querySelectorAll('button').forEach(b => b.addEventListener('click', () => sortInto(b.dataset.cat)));
+$('startBtn').addEventListener('click', start);
+$('name').addEventListener('keydown', e => { if (e.key === 'Enter') start(); });
+$('againBtn').addEventListener('click', () => { $('endOv').classList.remove('on'); $('startOv').classList.add('on'); phase = 'menu'; });
+$('clearBtn').addEventListener('click', () => {
+  if (Date.now() - clearArm < 4000) { save([]); lastRecord = null; renderRank(); $('clearBtn').textContent = '기록을 지웠어요'; clearArm = 0; return; }
+  clearArm = Date.now(); $('clearBtn').textContent = '정말 지울까요? 한 번 더 누르면 모두 지워져요';
+  setTimeout(() => { if (clearArm && Date.now() - clearArm >= 4000) $('clearBtn').textContent = '기록 모두 지우기'; }, 4100);
+});
+
+/* ---------- 그리기 ---------- */
+const clouds = Array.from({length: 6}, (_, i) => ({x: i / 6 + rnd(0, .1), y: rnd(.12, .5), s: rnd(.8, 1.4)}));
+function drawWorld(t) {
+  const hz = horizon(t), f = focal();
+  let g = ctx.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, '#73cdf6'); g.addColorStop(1, '#d4f2fd');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, hz + 2);
+  ctx.fillStyle = 'rgba(255,240,170,.55)'; ctx.beginPath(); ctx.arc(W * .2, hz * .35, 44, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff6c7'; ctx.beginPath(); ctx.arc(W * .2, hz * .35, 28, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.92)';
+  for (const c of clouds) { const x = ((c.x + t * .004) % 1.2 - .1) * W, y = hz * c.y, s = c.s * Math.min(W, 900) / 900;
+    ctx.beginPath(); ctx.ellipse(x, y, 60 * s, 18 * s, 0, 0, 7); ctx.ellipse(x - 30 * s, y + 4 * s, 34 * s, 14 * s, 0, 0, 7); ctx.ellipse(x + 26 * s, y - 6 * s, 36 * s, 18 * s, 0, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#5f8f7a'; ctx.beginPath(); ctx.moveTo(W * .02, hz + 1); ctx.quadraticCurveTo(W * .12, hz - H * .05, W * .24, hz + 1); ctx.fill();
+  ctx.fillStyle = '#7aa58f'; ctx.beginPath(); ctx.moveTo(W * .78, hz + 1); ctx.quadraticCurveTo(W * .86, hz - H * .03, W * .96, hz + 1); ctx.fill();
+  g = ctx.createLinearGradient(0, hz, 0, H); g.addColorStop(0, '#2a8fc4'); g.addColorStop(.5, '#1670a8'); g.addColorStop(1, '#0b4f80');
+  ctx.fillStyle = g; ctx.fillRect(0, hz, W, H - hz);
+  ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 2;
+  for (let i = 0; i < 16; i++) {
+    const d = 60 / (1 + ((i + (t * .8) % 1) * .55)), y = hz + CAMH * f / d, amp = 60 / d, wl = 900 / d + 20;
+    ctx.globalAlpha = Math.min(1, 6 / d); ctx.beginPath();
+    for (let x = -20; x <= W + 20; x += 16) ctx.lineTo(x, y + Math.sin(x / wl + t * 2 + i) * amp);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  const list = items.map(it => ({it, p: project(it.a, it.d, t)})).filter(o => o.p).sort((a, b) => b.it.d - a.it.d);
+  for (const {it, p} of list) {
+    const bob = Math.sin(t * 2.2 + it.ph) * p.s * .08;
+    ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.ellipse(p.x, p.y, p.s * .55, p.s * .14, 0, 0, 7); ctx.fill();
+    if (it.d <= REACH && phase === 'play') { ctx.strokeStyle = 'rgba(255,210,63,.95)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(p.x, p.y, p.s * .65, p.s * .2, 0, 0, 7); ctx.stroke(); }
+    ctx.save(); ctx.translate(p.x, p.y - p.s * .35 + bob); ctx.rotate(it.rot + Math.sin(t + it.ph) * .12);
+    ctx.drawImage(imgs[it.k], -p.s / 2, -p.s / 2, p.s, p.s); ctx.restore();
+  }
+}
+function drawBoat() {
+  ctx.fillStyle = '#7a4f2b'; ctx.beginPath(); ctx.moveTo(0, H * .86); ctx.quadraticCurveTo(W * .5, H * .8, W, H * .86); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+  ctx.fillStyle = '#a8743f'; ctx.beginPath(); ctx.moveTo(0, H * .89); ctx.quadraticCurveTo(W * .5, H * .835, W, H * .89); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+  ctx.strokeStyle = 'rgba(80,45,20,.45)'; ctx.lineWidth = 2;
+  for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(0, H * .89 + i * H * .03); ctx.quadraticCurveTo(W * .5, H * .835 + i * H * .03, W, H * .89 + i * H * .03); ctx.stroke(); }
+  ctx.fillStyle = '#5e3a1c'; for (let i = 0; i < 5; i++) { const x = W * (.1 + i * .2); ctx.fillRect(x - 6, H * .84 + Math.abs(x - W / 2) / W * H * .05, 12, 18); }
+}
+function drawRod(t, dt) {
+  const tip = rodTip(t), bx = W * .96, by = H + 10;
+  let tx = tip.x, ty = tip.y;
+  if (phase === 'reel') { tx += Math.sin(t * 30) * 3; ty += reelP * 10; }
+  ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 10; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + (tx - bx) * .35, by + (ty - by) * .35); ctx.stroke();
+  ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(bx + (tx - bx) * .35, by + (ty - by) * .35); ctx.lineTo(tx, ty); ctx.stroke();
+  const rx = bx + (tx - bx) * .2, ry = by + (ty - by) * .2;
+  ctx.fillStyle = '#9aa1ab'; ctx.beginPath(); ctx.arc(rx - 18, ry, 16, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#4b525a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(rx - 18, ry); ctx.lineTo(rx - 18 + Math.cos(t * (phase === 'reel' ? 14 : 0)) * 14, ry + Math.sin(t * (phase === 'reel' ? 14 : 0)) * 14); ctx.stroke();
+  let hx, hy;
+  if (hook && phase === 'cast') {
+    hook.t += dt; const k = Math.min(1, hook.t / .35);
+    hx = tx + (hook.fx - tx) * k; hy = ty + (hook.fy - ty) * k - Math.sin(k * Math.PI) * H * .12;
+    if (k >= 1) startReel();
+  } else if (caught && (phase === 'reel' || phase === 'sort')) {
+    const k = phase === 'sort' ? 1 : reelP;
+    hx = caught.x + (tx - 40 - caught.x) * k; hy = caught.y + (ty + 60 - caught.y) * k + Math.sin(t * 6) * 4 * (1 - k);
+  } else { hx = tx - 6; hy = ty + H * .14 + Math.sin(t * 2) * 6; }
+  ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(tx, ty);
+  ctx.quadraticCurveTo((tx + hx) / 2, Math.max(ty, hy) + 20, hx, hy); ctx.stroke();
+  if (caught && phase !== 'cast') {
+    const k = phase === 'sort' ? 1 : reelP, s = caught.s + (Math.min(W, H) * .2 - caught.s) * k;
+    ctx.save(); ctx.translate(hx, hy + s * .45); ctx.rotate(Math.sin(t * 5) * .25); ctx.drawImage(imgs[caught.k], -s / 2, -s / 2, s, s); ctx.restore();
+    if (phase === 'reel') { ctx.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(hx + Math.sin(t * 8 + i) * 20, hy + s + i * 6, 3, 0, 7); ctx.fill(); } }
+  } else {
+    ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(hx, hy, 7, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ff4d4d'; ctx.beginPath(); ctx.arc(hx, hy - 4, 5, Math.PI, 0); ctx.fill();
+  }
+}
+let last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05, (now - last) / 1000); last = now; const t = now / 1000;
+  const live = phase === 'play' || phase === 'cast' || phase === 'reel' || phase === 'sort';
+  if (live) {
+    tl -= dt;
+    if (phase === 'reel') {
+      if (reelHold) reelP = Math.min(1, reelP + dt * .9);
+      $('reelBar').style.width = (reelP * 100) + '%';
+      if (reelP >= 1) doneReel();
+    }
+    if (Math.ceil(tl) !== Math.ceil(tl + dt)) hud();
+    if (tl <= 0) { tl = 0; hud(); finish('3분이 다 되어 낚시가 끝났어요'); }
+  }
+  spawnT -= dt;
+  const maxN = live ? 12 : 7;
+  if (spawnT <= 0 && items.length < maxN) { spawn(); spawnT = live ? rnd(.6, 1.1) : 1.5; }
+  for (const it of items) { it.d -= it.v * dt * (live ? 1 : .5); it.a += it.va * dt; }
+  items = items.filter(it => it.d > 5);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawWorld(t); drawBoat(); drawRod(t, dt);
+}
+
+$('art').innerHTML = '<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#73cdf6"/><stop offset="1" stop-color="#d4f2fd"/></linearGradient></defs><rect width="400" height="120" rx="18" fill="url(#sk)"/><rect y="52" width="400" height="68" fill="#1670a8"/>' +
+  '<path d="M390 120 L250 20" stroke="#c0392b" stroke-width="5" stroke-linecap="round"/><path d="M250 20 Q200 40 170 74" stroke="#fff" stroke-width="1.5" fill="none"/>' +
+  '<g transform="translate(150,60) scale(.6)">' + KINDS[3].svg + '</g>' + [[0, 60, 62], [9, 300, 66], [5, 90, 78]].map(([k, x, y]) => '<g transform="translate(' + x + ',' + y + ') scale(.42)">' + KINDS[k].svg + '</g>').join('') +
+  '<path d="M0 104 Q200 92 400 104 V120 H0z" fill="#a8743f"/>';
+Promise.all(imgs.concat(binImgs).map(i => i.decode ? i.decode().catch(() => {}) : null)).then(() => requestAnimationFrame(frame));
+if (location.hash === '#test') window.__tf = {get: () => ({phase, score, lives, right, wrong, tl}), near: () => { const t = performance.now() / 1000; const it = items.filter(i => i.d <= REACH && i.d > 8).sort((a, b) => a.d - b.d)[0]; if (!it) return null; const p = project(it.a, it.d, t); return p && [p.x, p.y - p.s * .35]; }, cat: () => caught && KINDS[caught.k].cat, setTl: v => tl = v};
+}
+</script>
+</body>
+</html>
