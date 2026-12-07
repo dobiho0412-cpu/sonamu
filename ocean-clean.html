@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>해양 쓰레기 없애기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 초등 5학년 교실 게임 — 밝고 씩씩한 바다 청소 놀이
+   IDEA: 바다 위 청소선 갑판에서 떠다니는 쓰레기를 건져 분리수거함에 넣는다
+   PICTURE: 화면 대부분을 채운 출렁이는 바다와 떠다니는 쓰레기 스프라이트, 마지막엔 쓰레기 보스
+   COLOUR and TYPE: 바다 파랑이 주인공, 모래색 갑판, 산호색 강조 / Jua 제목 + Gowun Dodum 본문
+   LAYOUT: 위 점수판, 가운데 바다(놀이판), 아래 갑판 위 분리수거함 5개 — 휴대폰 세로 화면 우선 */
+:root{color-scheme:light dark;
+--sea1:light-dark(#5cc8f2,#12507e);--sea2:light-dark(#1475b8,#06223f);--sand:light-dark(#f6dca8,#4a3b24);
+--sand2:light-dark(#e7c27f,#33281a);--ink:light-dark(#0d2a40,#eaf4ff);--card:light-dark(#ffffff,#10283f);
+--coral:#ff6b4a;--gold:#ffd23f;--mut:light-dark(#4b6478,#a9c0d4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sea2);color:var(--ink);font:16px/1.5 "Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden;word-break:keep-all;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+h1,h2,.jua{font-family:Jua,"Gowun Dodum",sans-serif;font-weight:400}
+#app{height:100dvh;display:flex;flex-direction:column;max-width:900px;margin:0 auto;position:relative}
+.hud{display:flex;align-items:center;gap:10px;padding:10px max(14px,env(safe-area-inset-left));background:var(--sand);border-bottom:3px solid var(--sand2)}
+.hud h1{font-size:19px;margin:0;flex:1;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{background:var(--card);border-radius:999px;padding:4px 10px;font-family:Jua,sans-serif;font-size:16px;white-space:nowrap;box-shadow:0 2px 0 var(--sand2)}
+.pill b{color:var(--coral);font-weight:400}
+.timer{display:none;height:12px;background:var(--card);border-bottom:2px solid var(--sand2)}
+.timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--coral),var(--gold));transition:width .1s linear}
+.boss-on .timer{display:block}
+.sea{flex:1;position:relative;overflow:hidden;background:linear-gradient(180deg,var(--sea1),var(--sea2));touch-action:none}
+.sea>svg.bg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.trash{position:absolute;left:0;top:0;width:var(--s);padding:0;border:0;background:none;touch-action:none;display:flex;flex-direction:column;align-items:center;transition:opacity .3s,filter .2s}
+.trash svg{width:var(--s);height:var(--s);filter:drop-shadow(0 6px 4px rgba(0,30,60,.35))}
+.trash span{font-size:13px;background:rgba(255,255,255,.88);color:#0d2a40;border-radius:8px;padding:0 6px;margin-top:-4px;white-space:nowrap}
+.trash.sel svg{filter:drop-shadow(0 0 6px var(--gold)) drop-shadow(0 0 12px var(--gold))}
+.trash.sel span{background:var(--gold)}
+.trash.gone{opacity:0;pointer-events:none}
+.ghost{position:fixed;z-index:50;pointer-events:none;width:72px;height:72px;transform:translate(-50%,-50%) scale(1.15);filter:drop-shadow(0 10px 8px rgba(0,0,0,.35))}
+.pop{position:absolute;font-family:Jua,sans-serif;font-size:26px;color:var(--gold);text-shadow:0 2px 0 #b5520f;pointer-events:none;animation:up .9s ease-out forwards;z-index:5}
+@keyframes up{to{transform:translateY(-60px);opacity:0}}
+.toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--card);border-radius:14px;padding:8px 16px;font-size:16px;box-shadow:0 4px 14px rgba(0,0,0,.2);opacity:0;transition:opacity .25s;pointer-events:none;z-index:6;width:max-content;max-width:92%;text-align:center}
+.toast.on{opacity:1}.toast.bad{color:#c62d16}.toast.good{color:#137a4b}
+.hint{background:var(--sand);padding:6px 14px;text-align:center;font-size:15px;min-height:34px;border-top:3px solid var(--sand2)}
+.bins{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:6px 8px max(10px,env(safe-area-inset-bottom));background:var(--sand)}
+.bin{border:0;background:none;padding:2px 0;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px;border-radius:12px}
+.bin svg{width:min(62px,100%);height:auto}
+.bin b{font-family:Jua,sans-serif;font-weight:400;font-size:15px;white-space:nowrap}
+.bin:focus-visible,.trash:focus-visible,.btn:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.bin.ready{background:rgba(255,255,255,.35)}
+.bin.ok{animation:ok .45s}.bin.no{animation:no .4s}
+@keyframes ok{40%{transform:scale(1.18)}}
+@keyframes no{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.boss{position:absolute;left:50%;top:52%;width:min(84%,360px);aspect-ratio:300/260;transform:translate(-50%,-50%);display:none}
+.boss-on .boss{display:block}
+.boss .body{position:absolute;inset:0;animation:bob 2.4s ease-in-out infinite}
+.boss .body>svg{width:100%;height:100%}
+.boss .trash{--s:58px;transform:translate(-50%,-50%)}
+@keyframes bob{50%{transform:translateY(-10px) rotate(-1.5deg)}}
+.boss.enter{animation:enter .8s cubic-bezier(.2,1.4,.4,1)}
+@keyframes enter{from{transform:translate(-50%,40%) scale(.3);opacity:0}}
+.ov{position:absolute;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(3,25,48,.55);backdrop-filter:blur(3px)}
+.ov.on{display:flex}
+.card{background:var(--card);border-radius:22px;padding:22px 20px;width:min(100%,440px);max-height:100%;overflow:auto;text-align:center;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.card h2{font-size:clamp(30px,8vw,42px);line-height:1.05;margin:4px 0 10px;color:var(--ink);text-wrap:balance}
+.card .art{height:120px;margin:-4px 0 6px}
+.card ol{text-align:left;margin:0 0 16px;padding-left:22px}
+.card li{margin:6px 0}
+.card .big{font-family:Jua,sans-serif;font-size:clamp(48px,14vw,72px);color:var(--coral);line-height:1}
+.card p{margin:8px 0}
+.btn{border:0;border-radius:16px;padding:12px 22px;min-height:48px;font-family:Jua,sans-serif;font-size:20px;background:var(--coral);color:#fff;box-shadow:0 4px 0 #c7442a;margin:4px}
+.btn.sub{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--mut);font-size:17px}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #c7442a}
+.qrbox{background:#fff;border-radius:14px;padding:12px;display:inline-block}
+.qrbox svg{width:min(70vw,300px);height:auto;display:block}
+.url{font-size:13px;color:var(--mut);overflow-wrap:anywhere;margin-top:8px}
+.tbl{display:grid;grid-template-columns:1fr auto;gap:4px 16px;max-width:260px;margin:10px auto;text-align:left}
+.tbl span:nth-child(even){text-align:right;font-family:Jua,sans-serif}
+@media(prefers-reduced-motion:reduce){.boss .body,.boss.enter,.pop{animation:none}}
+@media(min-width:700px){.hud h1{font-size:26px}.bin b{font-size:17px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="hud">
+    <h1>해양 쓰레기 없애기</h1>
+    <span class="pill" id="cnt">쓰레기 0/10</span>
+    <span class="pill">점수 <b id="score">0</b></span>
+  </header>
+  <div class="timer"><i id="tbar"></i></div>
+  <main class="sea" id="sea">
+    <svg class="bg" viewBox="0 0 400 600" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 40 Q50 20 100 40 T200 40 T300 40 T400 40 V0 H0z" fill="#fff" opacity=".25"/>
+      <path d="M0 120 Q60 100 120 120 T240 120 T360 120 T480 120" stroke="#fff" stroke-width="3" fill="none" opacity=".18"/>
+      <path d="M0 260 Q70 240 140 260 T280 260 T420 260" stroke="#fff" stroke-width="3" fill="none" opacity=".12"/>
+      <path d="M0 420 Q60 400 120 420 T240 420 T360 420 T480 420" stroke="#fff" stroke-width="3" fill="none" opacity=".1"/>
+      <path d="M60 0 L130 0 L40 600 L0 600z" fill="#fff" opacity=".06"/>
+      <path d="M250 0 L300 0 L240 600 L180 600z" fill="#fff" opacity=".05"/>
+      <g fill="#fff" opacity=".25"><circle cx="40" cy="520" r="5"/><circle cx="52" cy="495" r="3"/><circle cx="360" cy="330" r="6"/><circle cx="350" cy="300" r="3"/><circle cx="200" cy="560" r="4"/></g>
+      <g fill="#04305a" opacity=".35"><path d="M300 520c14-10 32-10 44 0-12 10-30 10-44 0zm44 0l12-8v16z"/><path d="M70 330c10-7 22-7 30 0-8 7-20 7-30 0zm30 0l8-6v12z"/></g>
+    </svg>
+    <div id="field"></div>
+    <div class="boss" id="boss"><div class="body" id="bossBody"></div></div>
+    <div class="toast" id="toast"></div>
+  </main>
+  <div class="hint" id="hint">바다에 떠다니는 쓰레기를 누르거나 끌어서 알맞은 통에 넣어요</div>
+  <nav class="bins" id="bins"></nav>
+
+  <section class="ov on" id="intro"><div class="card">
+    <svg class="art" id="introArt" viewBox="0 0 300 120" aria-hidden="true"></svg>
+    <h2>해양 쓰레기 없애기</h2>
+    <ol>
+      <li>바다에 떠다니는 쓰레기 <b>10개</b>를 분리수거해요.</li>
+      <li>쓰레기 1개를 알맞게 버릴 때마다 <b>100점</b>!</li>
+      <li>10개를 모두 알맞게 버리면 만점 <b>1000점</b>!</li>
+      <li>그러면 <b>쓰레기 보스</b>가 나타나요. 보스 몸의 쓰레기를 <b>15초</b> 안에 모두 알맞게 없애면 <b>500점</b>을 더 받고 게임이 끝나요.</li>
+    </ol>
+    <button class="btn" id="startBtn">게임 시작</button>
+    <button class="btn sub" id="qrBtn" hidden>입장 QR 크게 보기</button>
+    <p><a href="index.html" style="color:inherit">← 게임 목록으로</a></p>
+  </div></section>
+
+  <section class="ov" id="bossIntro"><div class="card">
+    <svg class="art" viewBox="0 0 300 260" aria-hidden="true" id="bossMini"></svg>
+    <h2>쓰레기 보스 등장!</h2>
+    <p>바다를 깨끗이 했더니 쓰레기로 뭉친 보스가 화가 났어요.<br><b>15초</b> 안에 보스 몸에 붙은 쓰레기 <b id="bossN">6</b>개를 모두 분리수거하세요!</p>
+    <button class="btn" id="bossBtn">보스와 싸우기</button>
+  </div></section>
+
+  <section class="ov" id="end"><div class="card">
+    <h2 id="endT">바다를 지켜냈어요!</h2>
+    <div class="big" id="endScore">1500</div>
+    <div class="tbl" id="endTbl"></div>
+    <p id="endMsg"></p>
+    <button class="btn" id="againBtn">다시 하기</button>
+  </div></section>
+
+  <section class="ov" id="qr"><div class="card">
+    <h2>QR로 입장하기</h2>
+    <div class="qrbox" id="qrSvg"></div>
+    <div class="url" id="qrUrl"></div>
+    <button class="btn sub" id="qrClose">닫기</button>
+  </div></section>
+</div>
+<script>
+{
+const ENTRY_URL = "";
+const QR_SVG = "";
+
+const CATS = [
+  {id:'plastic', name:'플라스틱', color:'#2f80ed'},
+  {id:'can', name:'캔·고철', color:'#e0484d'},
+  {id:'glass', name:'유리병', color:'#1fa36b'},
+  {id:'paper', name:'종이', color:'#c98a3c'},
+  {id:'vinyl', name:'비닐', color:'#8e5bd6'}
+];
+const KINDS = [
+  {k:'bottle', cat:'plastic', name:'플라스틱 병', svg:'<rect x="27" y="4" width="10" height="7" rx="2" fill="#2f80ed"/><path d="M26 11h12v5c6 4 8 8 8 14v24a6 6 0 0 1-6 6H24a6 6 0 0 1-6-6V30c0-6 2-10 8-14z" fill="#bfe6ff" stroke="#5aa9d6" stroke-width="2"/><rect x="18" y="32" width="28" height="12" fill="#ff8a3d"/><path d="M24 24v28" stroke="#fff" stroke-width="3" opacity=".8" stroke-linecap="round"/>'},
+  {k:'cup', cat:'plastic', name:'플라스틱 컵', svg:'<path d="M38 14l7-12" stroke="#ff5a7a" stroke-width="4" stroke-linecap="round"/><path d="M14 18h36l-5 40a4 4 0 0 1-4 4H23a4 4 0 0 1-4-4z" fill="#e8f6ff" stroke="#7bb8db" stroke-width="2"/><path d="M18.5 34h27l-1.5 13h-24z" fill="#8b5a3c" opacity=".55"/><rect x="11" y="13" width="42" height="7" rx="3" fill="#cfe9f7" stroke="#7bb8db" stroke-width="2"/>'},
+  {k:'jug', cat:'plastic', name:'세제 통', svg:'<rect x="21" y="5" width="11" height="8" rx="2" fill="#2f80ed"/><path d="M20 13h14l4 6h6a6 6 0 0 1 6 6v31a6 6 0 0 1-6 6H20a6 6 0 0 1-6-6V19a6 6 0 0 1 6-6z" fill="#ffb02e" stroke="#d98a00" stroke-width="2"/><rect x="37" y="23" width="7" height="12" rx="3" fill="#d98a00"/><rect x="18" y="38" width="24" height="16" rx="3" fill="#fff"/><circle cx="25" cy="46" r="3" fill="#7cc4ff"/><circle cx="33" cy="44" r="4" fill="#7cc4ff"/>'},
+  {k:'can', cat:'can', name:'음료 캔', svg:'<rect x="18" y="10" width="28" height="46" rx="5" fill="#e0484d"/><ellipse cx="32" cy="56" rx="14" ry="4" fill="#b8323a"/><ellipse cx="32" cy="10" rx="14" ry="4" fill="#d3d8de" stroke="#9aa1ab"/><rect x="29" y="7" width="7" height="3" rx="1.5" fill="#7d838c"/><rect x="21" y="15" width="4" height="36" rx="2" fill="#fff" opacity=".45"/><path d="M28 28h12M28 35h12" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'},
+  {k:'tuna', cat:'can', name:'참치 캔', svg:'<ellipse cx="32" cy="44" rx="22" ry="8" fill="#7d858f"/><rect x="10" y="26" width="44" height="18" fill="#3b7dd8"/><ellipse cx="32" cy="26" rx="22" ry="8" fill="#d7dce2" stroke="#9aa1ab" stroke-width="2"/><ellipse cx="32" cy="26" rx="15" ry="5" fill="none" stroke="#9aa1ab" stroke-width="2"/><path d="M20 36c6-5 14-5 20 0-6 5-14 5-20 0zm20 0l6-4v8z" fill="#fff"/>'},
+  {k:'green', cat:'glass', name:'초록 유리병', svg:'<rect x="27" y="3" width="10" height="7" rx="1" fill="#0d6b44"/><path d="M28 10h8v12c7 3 10 8 10 14v20a5 5 0 0 1-5 5H23a5 5 0 0 1-5-5V36c0-6 3-11 10-14z" fill="#2fbf7a" stroke="#138a55" stroke-width="2"/><rect x="18" y="38" width="28" height="12" fill="#fff6d8"/><path d="M24 30v24" stroke="#d9ffe9" stroke-width="3" stroke-linecap="round"/>'},
+  {k:'brown', cat:'glass', name:'갈색 유리병', svg:'<rect x="28" y="2" width="8" height="6" rx="1" fill="#e5b23a"/><path d="M29 8h6v16c5 2 8 6 8 11v22a5 5 0 0 1-5 5H26a5 5 0 0 1-5-5V35c0-5 3-9 8-11z" fill="#a0582a" stroke="#6e3816" stroke-width="2"/><rect x="21" y="40" width="22" height="10" fill="#ffe08a"/><path d="M26 33v22" stroke="#e7a777" stroke-width="3" stroke-linecap="round"/>'},
+  {k:'box', cat:'paper', name:'종이 상자', svg:'<path d="M8 24l24-10 24 10v28l-24 10-24-10z" fill="#d49a5a"/><path d="M8 24l24-10 24 10-24 10z" fill="#e6b67b"/><path d="M20 19l24 10v8" stroke="#f3e2c2" stroke-width="5" fill="none"/><path d="M8 24l24 10 24-10M32 34v28" stroke="#a8702f" stroke-width="2" fill="none"/>'},
+  {k:'news', cat:'paper', name:'신문지', svg:'<path d="M10 14h40l4 4v36H14l-4-4z" fill="#f2f2ec" stroke="#9a9a90" stroke-width="2"/><rect x="16" y="20" width="32" height="7" fill="#555"/><path d="M16 33h14M16 38h14M16 43h14M16 48h14" stroke="#9a9a90" stroke-width="2.5"/><rect x="34" y="32" width="14" height="17" fill="#b9c4cc"/>'},
+  {k:'bag', cat:'vinyl', name:'비닐봉지', svg:'<path d="M18 24c0-10 4-14 8-14s6 6 6 14M32 24c0-8 2-14 6-14s8 4 8 14" fill="none" stroke="#c8d3e0" stroke-width="4"/><path d="M12 22h40l-4 36a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4z" fill="#f4f8fc" stroke="#b6c3d3" stroke-width="2"/><path d="M22 32l4 20M34 30l2 22" stroke="#d6e0ea" stroke-width="2"/>'},
+  {k:'snack', cat:'vinyl', name:'과자 봉지', svg:'<path d="M14 8l4 3 4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3v46l-4 3-4-3-4 3-4-3-4 3-4-3-4 3-4-3-4 3z" fill="#ff5a7a"/><circle cx="32" cy="33" r="11" fill="#ffd23f"/><path d="M27 33h10M32 28v10" stroke="#ff8a3d" stroke-width="3" stroke-linecap="round"/><path d="M14 17h36M14 50h36" stroke="#fff" stroke-width="2" opacity=".6"/>'}
+];
+const BOSS_SPOTS = [[20,24],[80,26],[12,60],[88,62],[34,84],[66,84]];
+const BOSS_TIME = 15;
+const BOSS_SVG = '<svg viewBox="0 0 300 260"><defs><radialGradient id="bg" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#8a9a6a"/><stop offset="1" stop-color="#3f4a33"/></radialGradient></defs><ellipse cx="150" cy="248" rx="110" ry="10" fill="#000" opacity=".2"/><path d="M40 150c-20-60 20-120 80-128 30-14 70-10 96 8 50 20 76 70 64 120-6 50-40 90-130 92-70 2-104-36-110-92z" fill="url(#bg)" stroke="#2c3424" stroke-width="5"/><path d="M90 60c20-16 50-20 70-14" stroke="#b7c79a" stroke-width="8" stroke-linecap="round" fill="none" opacity=".6"/><g><ellipse cx="114" cy="112" rx="24" ry="27" fill="#fff"/><ellipse cx="186" cy="112" rx="24" ry="27" fill="#fff"/><circle cx="120" cy="118" r="11" fill="#1b1b1b"/><circle cx="180" cy="118" r="11" fill="#1b1b1b"/><circle cx="124" cy="114" r="4" fill="#fff"/><circle cx="184" cy="114" r="4" fill="#fff"/><path d="M84 80l52 20M216 80l-52 20" stroke="#1f2618" stroke-width="10" stroke-linecap="round"/></g><path d="M100 168q50 34 100 0q-6 34-50 36q-44-2-50-36z" fill="#5b1a1a" stroke="#2c3424" stroke-width="4"/><path d="M112 172l10 12 10-10 10 12 10-12 10 12 10-10 10 10" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg>';
+
+const $ = id => document.getElementById(id);
+const sea = $('sea'), field = $('field'), hint = $('hint'), toastEl = $('toast');
+const app = $('app');
+let items = [], selected = null, score = 0, sorted = 0, mistakes = 0, phase = 'intro';
+let bossLeft = 0, bossEnd = 0, bossStart = 0, raf = 0, last = 0, toastT = 0;
+
+const hasB = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c <= 11171 && c % 28 !== 0; };
+const eun = w => w + (hasB(w) ? '은' : '는');
+const iga = w => w + (hasB(w) ? '이' : '가');
+const svgOf = k => '<svg viewBox="0 0 64 64" aria-hidden="true">' + k.svg + '</svg>';
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const catOf = id => CATS.find(c => c.id === id);
+
+$('bins').innerHTML = CATS.map(c =>
+  '<button class="bin" data-cat="' + c.id + '" aria-label="' + c.name + ' 통">' +
+  '<svg viewBox="0 0 60 62" aria-hidden="true"><rect x="6" y="6" width="48" height="9" rx="4" fill="' + c.color + '"/><rect x="22" y="1" width="16" height="7" rx="3" fill="' + c.color + '"/><path d="M10 17h40l-4 41a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4z" fill="' + c.color + '"/><path d="M10 17h40l-.6 6H10.6z" fill="#000" opacity=".18"/><path d="M23 28v24M30 28v24M37 28v24" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".5"/></svg>' +
+  '<b>' + c.name + '</b></button>').join('');
+
+$('introArt').innerHTML = '<path d="M0 70 Q37 58 75 70 T150 70 T225 70 T300 70 V120 H0z" fill="#1e88c8"/><path d="M0 84 Q37 74 75 84 T150 84 T225 84 T300 84 V120 H0z" fill="#1475b8"/>' +
+  ['bottle','can','snack','green','box'].map((k, i) => '<g transform="translate(' + (18 + i * 56) + ',' + (i % 2 ? 30 : 40) + ') rotate(' + (i % 2 ? 12 : -10) + ' 26 26) scale(.8)">' + KINDS.find(x => x.k === k).svg + '</g>').join('');
+$('bossMini').innerHTML = BOSS_SVG.replace('<svg viewBox="0 0 300 260">', '').replace('</svg>', '').replace(/id="bg"/, 'id="bg2"').replace('url(#bg)', 'url(#bg2)');
+
+function toast(msg, kind) {
+  toastEl.textContent = msg; toastEl.className = 'toast on ' + (kind || '');
+  clearTimeout(toastT); toastT = setTimeout(() => toastEl.className = 'toast', 1600);
+}
+function setHUD() {
+  $('score').textContent = score;
+  $('cnt').textContent = phase === 'boss' ? '보스 ' + bossLeft + '개 남음' : '쓰레기 ' + sorted + '/10';
+}
+function setHint() {
+  document.querySelectorAll('.bin').forEach(b => b.classList.toggle('ready', !!selected));
+  if (selected) hint.innerHTML = '고른 쓰레기: <b>' + selected.kind.name + '</b> — 어느 통에 넣을까요?';
+  else hint.textContent = phase === 'boss' ? '보스 몸의 쓰레기를 눌러서 알맞은 통에 넣어요!' : '바다에 떠다니는 쓰레기를 누르거나 끌어서 알맞은 통에 넣어요';
+}
+function select(it) {
+  if (selected) selected.el.classList.remove('sel');
+  selected = it; if (it) it.el.classList.add('sel');
+  setHint();
+}
+function makeTrash(kind, parent) {
+  const el = document.createElement('button');
+  el.className = 'trash';
+  el.setAttribute('aria-label', kind.name);
+  el.innerHTML = svgOf(kind) + '<span>' + kind.name + '</span>';
+  parent.appendChild(el);
+  const it = { kind, el, x: 0, y: 0, vx: 0, vy: 0, ph: Math.random() * 6, gone: false, drag: false };
+  bindDrag(it);
+  return it;
+}
+function bindDrag(it) {
+  let sx = 0, sy = 0, ghost = null, id = null;
+  it.el.addEventListener('pointerdown', e => {
+    if (it.gone) return;
+    e.preventDefault(); id = e.pointerId; sx = e.clientX; sy = e.clientY;
+    try { it.el.setPointerCapture(id); } catch (_) {}
+    select(it);
+  });
+  it.el.addEventListener('pointermove', e => {
+    if (e.pointerId !== id) return;
+    if (!ghost && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) {
+      ghost = document.createElement('div'); ghost.className = 'ghost';
+      ghost.innerHTML = svgOf(it.kind); document.body.appendChild(ghost);
+      it.drag = true; it.el.style.opacity = '.35';
+    }
+    if (ghost) { ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px'; }
+  });
+  const end = e => {
+    if (e.pointerId !== id) return; id = null;
+    if (ghost) {
+      ghost.remove(); ghost = null; it.drag = false; it.el.style.opacity = '';
+      const t = document.elementFromPoint(e.clientX, e.clientY);
+      const bin = t && t.closest('.bin');
+      if (bin) tryBin(bin.dataset.cat, bin);
+    }
+  };
+  it.el.addEventListener('pointerup', end);
+  it.el.addEventListener('pointercancel', end);
+}
+function popAt(it, txt) {
+  const r = it.el.getBoundingClientRect(), s = sea.getBoundingClientRect();
+  const p = document.createElement('div'); p.className = 'pop'; p.textContent = txt;
+  p.style.left = (r.left - s.left + r.width / 2 - 30) + 'px'; p.style.top = (r.top - s.top) + 'px';
+  sea.appendChild(p); setTimeout(() => p.remove(), 950);
+}
+function tryBin(cat, binEl) {
+  if (phase !== 'sea' && phase !== 'boss') return;
+  if (!selected) { toast('먼저 바다에서 쓰레기를 골라요!'); return; }
+  const it = selected, c = catOf(cat);
+  binEl.classList.remove('ok', 'no'); void binEl.offsetWidth;
+  if (it.kind.cat === cat) {
+    binEl.classList.add('ok');
+    it.gone = true; it.el.classList.add('gone'); it.el.classList.remove('sel'); selected = null;
+    if (phase === 'sea') {
+      score += 100; sorted++; popAt(it, '+100');
+      toast('딩동댕! ' + eun(it.kind.name) + ' ' + c.name + ' 통으로!', 'good');
+      if (sorted >= 10) { setHUD(); setHint(); setTimeout(showBossIntro, 900); return; }
+    } else {
+      bossLeft--; popAt(it, '착!');
+      if (bossLeft <= 0) { score += 500; setHUD(); finish(true); return; }
+    }
+  } else {
+    binEl.classList.add('no'); mistakes++;
+    toast('앗! ' + eun(it.kind.name) + ' ' + iga(c.name) + ' 아니에요. 다시 골라 봐요', 'bad');
+    select(null);
+  }
+  setHUD(); setHint();
+}
+document.querySelectorAll('.bin').forEach(b => b.addEventListener('click', () => tryBin(b.dataset.cat, b)));
+
+function startGame() {
+  cancelAnimationFrame(raf);
+  field.innerHTML = ''; $('bossBody').innerHTML = '';
+  app.classList.remove('boss-on');
+  score = 0; sorted = 0; mistakes = 0; selected = null; phase = 'sea';
+  const pick = [];
+  CATS.forEach(c => pick.push(...shuffle(KINDS.filter(k => k.cat === c.id)).slice(0, 2)));
+  const W = sea.clientWidth, H = sea.clientHeight, S = W < 480 ? 58 : 72;
+  sea.style.setProperty('--s', S + 'px');
+  items = shuffle(pick).map((k, i) => {
+    const it = makeTrash(k, field);
+    const col = i % 4, row = i / 4 | 0;
+    it.x = (col + .2 + Math.random() * .5) * (W - S) / 4;
+    it.y = 56 + (row + Math.random() * .5) * (H - S - 90) / 3;
+    const a = Math.random() * 6.28, sp = 14 + Math.random() * 18;
+    it.vx = Math.cos(a) * sp; it.vy = Math.sin(a) * sp * .6;
+    return it;
+  });
+  ['intro', 'end', 'bossIntro'].forEach(o => $(o).classList.remove('on'));
+  setHUD(); setHint();
+  last = performance.now(); raf = requestAnimationFrame(loop);
+}
+function loop(t) {
+  const dt = Math.min(.05, (t - last) / 1000); last = t;
+  if (phase === 'sea') {
+    const W = sea.clientWidth, H = sea.clientHeight, S = parseFloat(sea.style.getPropertyValue('--s')) || 64;
+    for (const it of items) {
+      if (it.gone) continue;
+      if (!it.drag && it !== selected) { it.x += it.vx * dt; it.y += it.vy * dt; }
+      if (it.x < 0) { it.x = 0; it.vx = Math.abs(it.vx); }
+      if (it.x > W - S) { it.x = W - S; it.vx = -Math.abs(it.vx); }
+      if (it.y < 48) { it.y = 48; it.vy = Math.abs(it.vy); }
+      if (it.y > H - S - 22) { it.y = H - S - 22; it.vy = -Math.abs(it.vy); }
+      it.ph += dt * 2;
+      it.el.style.transform = 'translate(' + it.x + 'px,' + (it.y + Math.sin(it.ph) * 4) + 'px) rotate(' + Math.sin(it.ph * .7) * 10 + 'deg)';
+    }
+  } else if (phase === 'boss') {
+    const left = Math.max(0, bossEnd - t) / 1000;
+    $('tbar').style.width = (left / BOSS_TIME * 100) + '%';
+    $('cnt').textContent = '보스 ' + bossLeft + '개 · ' + Math.ceil(left) + '초';
+    if (left <= 0) { finish(false); return; }
+  }
+  raf = requestAnimationFrame(loop);
+}
+function showBossIntro() {
+  phase = 'wait';
+  $('bossN').textContent = BOSS_SPOTS.length;
+  $('bossIntro').classList.add('on');
+}
+function startBoss() {
+  $('bossIntro').classList.remove('on');
+  field.innerHTML = ''; items = [];
+  const body = $('bossBody'); body.innerHTML = BOSS_SVG;
+  const kinds = shuffle(KINDS.slice());
+  const need = new Set();
+  const chosen = [];
+  CATS.forEach(c => { const k = kinds.find(x => x.cat === c.id && !chosen.includes(x)); chosen.push(k); });
+  while (chosen.length < BOSS_SPOTS.length) chosen.push(kinds.find(x => !chosen.includes(x)));
+  shuffle(chosen).forEach((k, i) => {
+    const it = makeTrash(k, body);
+    it.el.style.left = BOSS_SPOTS[i][0] + '%'; it.el.style.top = BOSS_SPOTS[i][1] + '%';
+    it.el.style.transform = 'translate(-50%,-50%) rotate(' + ((i % 2 ? 1 : -1) * (8 + i * 3)) + 'deg)';
+    items.push(it);
+  });
+  bossLeft = chosen.length; selected = null;
+  app.classList.add('boss-on');
+  const b = $('boss'); b.classList.remove('enter'); void b.offsetWidth; b.classList.add('enter');
+  phase = 'boss'; bossStart = performance.now(); bossEnd = bossStart + BOSS_TIME * 1000;
+  setHUD(); setHint(); last = performance.now();
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+}
+function finish(win) {
+  phase = 'end'; cancelAnimationFrame(raf); select(null);
+  const used = ((performance.now() - bossStart) / 1000).toFixed(1);
+  $('endT').textContent = win ? '바다를 지켜냈어요!' : '쓰레기 보스가 도망갔어요';
+  $('endScore').textContent = score;
+  $('endTbl').innerHTML = '<span>바다 청소</span><span>1000점</span><span>쓰레기 보스</span><span>' + (win ? '500점' : '0점') + '</span>' +
+    (win ? '<span>보스 처치 시간</span><span>' + used + '초</span>' : '') + '<span>틀린 분리수거</span><span>' + mistakes + '번</span>';
+  $('endMsg').textContent = win ? '만점 1000점에 보스 보너스 500점까지! 진짜 바다 지킴이예요.' : '바다 청소 만점은 받았어요. 15초 안에 보스를 물리치러 다시 도전해 볼까요?';
+  setTimeout(() => $('end').classList.add('on'), 500);
+}
+$('startBtn').addEventListener('click', startGame);
+$('againBtn').addEventListener('click', startGame);
+$('bossBtn').addEventListener('click', startBoss);
+if (QR_SVG) {
+  $('qrBtn').hidden = false;
+  $('qrSvg').innerHTML = QR_SVG; $('qrUrl').textContent = ENTRY_URL;
+  $('qrBtn').addEventListener('click', () => $('qr').classList.add('on'));
+  $('qrClose').addEventListener('click', () => $('qr').classList.remove('on'));
+}
+}
+</script>
+</body>
+</html>

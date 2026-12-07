@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>쓰레기 섬 대청소</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 시간과 겨루는 신나는 바다 청소, 끝엔 배가 가라앉는 극적인 마무리
+   IDEA: 작은 청소선 뱃머리에서 뜰채로 쓰레기를 건져 올리는 1인칭 화면
+   PICTURE: 수평선 위 쓰레기 섬, 다가오는 쓰레기, 아래쪽 나무 뱃머리와 쌓이는 쓰레기 더미
+   COLOUR and TYPE: 하늘·바다 파랑, 나무 갈색 뱃머리, 노랑 강조 / Jua + Gowun Dodum
+   LAYOUT: 위 가운데 시간·개수 판, 양쪽 아래 방향 버튼, 화면 전체가 놀이판 */
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#0b4f80;color:#0d2a40;font:16px/1.5 "Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden;word-break:keep-all;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:10px;pointer-events:none;z-index:5}
+.hud div{background:rgba(255,255,255,.94);border-radius:18px;padding:4px 18px;font-family:Jua,sans-serif;font-size:clamp(20px,3.4vw,30px);white-space:nowrap;box-shadow:0 4px 0 rgba(0,0,0,.18);display:flex;align-items:center;gap:8px}
+.hud .time.low{background:#ff6b4a;color:#fff}
+.hud small{font-size:.6em;color:#4b6478}
+.hud .time.low small{color:#fff}
+.toast{position:fixed;top:calc(max(10px,env(safe-area-inset-top)) + 64px);left:50%;transform:translateX(-50%);background:rgba(255,255,255,.96);border-radius:16px;padding:8px 18px;font-size:clamp(15px,2.2vw,18px);box-shadow:0 6px 16px rgba(0,0,0,.25);opacity:0;transition:opacity .25s;pointer-events:none;z-index:5;width:max-content;max-width:88vw;text-align:center}
+.toast.on{opacity:1}
+.toast b{font-family:Jua,sans-serif;font-weight:400;color:#137a4b}
+.steer{position:fixed;bottom:max(16px,env(safe-area-inset-bottom));width:84px;height:84px;border-radius:50%;border:0;background:rgba(255,255,255,.85);box-shadow:0 5px 0 rgba(0,0,0,.25);display:none;place-items:center;z-index:5;touch-action:none}
+.steer svg{width:40px;height:40px}
+.steer.l{left:max(16px,env(safe-area-inset-left))}.steer.r{right:max(16px,env(safe-area-inset-right))}
+.steer.on{background:#ffd23f;transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.playing .steer{display:grid}
+.hud,.toast{display:none}.playing .hud,.playing .toast,.sinking .hud{display:flex}
+.playing .toast{display:block}
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(4,30,56,.55);z-index:10;overflow:auto}
+.ov.on{display:flex}
+.card{background:#fff;border-radius:24px;padding:22px 22px 18px;width:min(100%,560px);box-shadow:0 20px 50px rgba(0,0,0,.35);text-align:center;max-height:100%;overflow:auto}
+.card h1{font-family:Jua,sans-serif;font-weight:400;font-size:clamp(34px,7vw,48px);line-height:1.05;margin:4px 0 8px;color:#0b4f80}
+.card h2{font-family:Jua,sans-serif;font-weight:400;font-size:clamp(28px,6vw,38px);line-height:1.1;margin:0 0 6px;color:#0b4f80}
+.card h3{font-family:Jua,sans-serif;font-weight:400;font-size:20px;margin:14px 0 6px}
+.art{width:100%;height:120px;display:block}
+.rules{text-align:left;margin:8px 0 12px;padding-left:22px}
+.rules li{margin:4px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;margin:8px 0}
+.row input{flex:1 1 180px;font-size:18px;padding:11px 14px;border-radius:14px;border:2px solid #b9d3e6;outline:none;min-height:50px}
+.row input:focus{border-color:#2f80ed}
+.seg{display:inline-flex;background:#eef5fb;border-radius:14px;padding:4px;gap:4px}
+.seg button{border:0;background:none;border-radius:10px;padding:8px 14px;min-height:44px;font-size:16px}
+.seg button.on{background:#2f80ed;color:#fff}
+.btn{border:0;border-radius:16px;padding:12px 26px;min-height:52px;font-family:Jua,sans-serif;font-size:22px;background:#ff6b4a;color:#fff;box-shadow:0 4px 0 #c7442a;margin:4px}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #c7442a}
+.btn.ghost{background:#eef5fb;color:#0d2a40;box-shadow:0 3px 0 #c5d6e4;font-size:18px}
+.btn:focus-visible,.seg button:focus-visible,.steer:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.big{font-family:Jua,sans-serif;font-size:clamp(54px,14vw,84px);line-height:1;color:#ff6b4a}
+.rank{width:100%;border-collapse:collapse;font-size:15px;text-align:left}
+.rank td{padding:4px 6px;border-bottom:1px solid #e6eef5}
+.rank td.n{text-align:right;white-space:nowrap;font-family:Jua,sans-serif;font-size:17px}
+.rank tr.new td{background:#fff4c2}
+.tips{list-style:none;margin:0;padding:0;text-align:left;display:grid;gap:6px}
+.tips li{display:flex;gap:10px;align-items:center;background:#f1f8f4;border-radius:12px;padding:6px 10px;font-size:15px}
+.tips img{width:36px;height:36px;flex:none}
+.tips b{font-family:Jua,sans-serif;font-weight:400}
+.muted{color:#6a8399;font-size:14px}
+.link{display:inline-block;margin-top:6px;color:#4b6478}
+.clear{border:0;background:none;color:#8aa0b2;font-size:14px;text-decoration:underline;min-height:44px}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="hud"><div class="time" id="timeBox"><small>남은 시간</small><span id="time">60</span></div><div><small>모은 쓰레기</small><span id="count">0</span>개</div></div>
+<div class="toast" id="toast"></div>
+<button class="steer l" id="leftBtn" aria-label="왼쪽으로"><svg viewBox="0 0 24 24"><path d="M4 12l10-8v5h6v6h-6v5z" fill="#0d2a40"/></svg></button>
+<button class="steer r" id="rightBtn" aria-label="오른쪽으로"><svg viewBox="0 0 24 24"><path d="M20 12l-10 8v-5H4V9h6V4z" fill="#0d2a40"/></svg></button>
+
+<section class="ov on" id="startOv"><div class="card">
+  <svg class="art" id="art" viewBox="0 0 400 120" aria-hidden="true"></svg>
+  <h1>쓰레기 섬 대청소</h1>
+  <ol class="rules">
+    <li>청소선을 타고 쓰레기 섬으로! 제한 시간 안에 쓰레기를 <b>최대한 많이</b> 건져요.</li>
+    <li>다가오는 쓰레기를 <b>손가락으로 콕</b> 누르면 뜰채로 건져요. 가까이 온 쓰레기만 건질 수 있어요.</li>
+    <li>양쪽 아래 화살표로 배의 방향을 바꿔요.</li>
+    <li>시간이 끝나면 배가 가라앉아요. 모은 쓰레기 수를 세어 기록해요.</li>
+    <li>쓰레기를 건질 때마다 <b>쓰레기를 줄이는 방법</b>이 나와요.</li>
+  </ol>
+  <div class="row"><input id="name" maxlength="8" placeholder="내 이름 (8글자까지)" autocomplete="off"></div>
+  <div class="row"><span>제한 시간</span><div class="seg" id="timeSeg"><button data-v="60" class="on">1분</button><button data-v="90">1분 30초</button><button data-v="120">2분</button></div></div>
+  <button class="btn" id="startBtn">출발하기</button>
+  <div><a class="link" href="index.html">← 게임 목록으로</a></div>
+</div></section>
+
+<section class="ov" id="endOv"><div class="card">
+  <h2 id="endT">배가 가라앉았어요!</h2>
+  <p class="muted" id="endSub">시간이 다 되어 쓰레기를 가득 실은 배가 가라앉았어요.</p>
+  <div>모은 쓰레기</div>
+  <div class="big"><span id="endCount">0</span><span style="font-size:.45em">개</span></div>
+  <p id="endRank"></p>
+  <h3>쓰레기를 줄이는 방법</h3>
+  <ul class="tips" id="tips"></ul>
+  <h3>이 기기의 기록 순위</h3>
+  <table class="rank" id="rank"></table>
+  <div class="row"><button class="btn" id="againBtn">다시 하기</button><a class="btn ghost" href="index.html" style="text-decoration:none;display:inline-flex;align-items:center">게임 목록</a></div>
+  <button class="clear" id="clearBtn">기록 모두 지우기</button>
+</div></section>
+
+<script>
+{
+const KINDS = [
+  {name:'플라스틱 병', tip:'물병이나 텀블러를 가지고 다니면 플라스틱 병을 줄일 수 있어요.', svg:'<rect x="27" y="4" width="10" height="7" rx="2" fill="#2f80ed"/><path d="M26 11h12v5c6 4 8 8 8 14v24a6 6 0 0 1-6 6H24a6 6 0 0 1-6-6V30c0-6 2-10 8-14z" fill="#bfe6ff" stroke="#5aa9d6" stroke-width="2"/><rect x="18" y="32" width="28" height="12" fill="#ff8a3d"/><path d="M24 24v28" stroke="#fff" stroke-width="3" opacity=".8" stroke-linecap="round"/>'},
+  {name:'플라스틱 컵', tip:'카페에서는 다회용 컵이나 텀블러에 담아 달라고 해요.', svg:'<path d="M38 14l7-12" stroke="#ff5a7a" stroke-width="4" stroke-linecap="round"/><path d="M14 18h36l-5 40a4 4 0 0 1-4 4H23a4 4 0 0 1-4-4z" fill="#e8f6ff" stroke="#7bb8db" stroke-width="2"/><path d="M18.5 34h27l-1.5 13h-24z" fill="#8b5a3c" opacity=".55"/><rect x="11" y="13" width="42" height="7" rx="3" fill="#cfe9f7" stroke="#7bb8db" stroke-width="2"/>'},
+  {name:'세제 통', tip:'다 쓴 통은 리필 가게에서 다시 채워 쓰면 새 통이 필요 없어요.', svg:'<rect x="21" y="5" width="11" height="8" rx="2" fill="#2f80ed"/><path d="M20 13h14l4 6h6a6 6 0 0 1 6 6v31a6 6 0 0 1-6 6H20a6 6 0 0 1-6-6V19a6 6 0 0 1 6-6z" fill="#ffb02e" stroke="#d98a00" stroke-width="2"/><rect x="37" y="23" width="7" height="12" rx="3" fill="#d98a00"/><rect x="18" y="38" width="24" height="16" rx="3" fill="#fff"/><circle cx="25" cy="46" r="3" fill="#7cc4ff"/><circle cx="33" cy="44" r="4" fill="#7cc4ff"/>'},
+  {name:'음료 캔', tip:'캔은 내용물을 비우고 헹궈서 분리배출하면 새 캔으로 다시 태어나요.', svg:'<rect x="18" y="10" width="28" height="46" rx="5" fill="#e0484d"/><ellipse cx="32" cy="56" rx="14" ry="4" fill="#b8323a"/><ellipse cx="32" cy="10" rx="14" ry="4" fill="#d3d8de" stroke="#9aa1ab"/><rect x="29" y="7" width="7" height="3" rx="1.5" fill="#7d838c"/><rect x="21" y="15" width="4" height="36" rx="2" fill="#fff" opacity=".45"/><path d="M28 28h12M28 35h12" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'},
+  {name:'참치 캔', tip:'먹을 만큼만 사고, 빈 캔은 깨끗이 씻어 분리배출해요.', svg:'<ellipse cx="32" cy="44" rx="22" ry="8" fill="#7d858f"/><rect x="10" y="26" width="44" height="18" fill="#3b7dd8"/><ellipse cx="32" cy="26" rx="22" ry="8" fill="#d7dce2" stroke="#9aa1ab" stroke-width="2"/><ellipse cx="32" cy="26" rx="15" ry="5" fill="none" stroke="#9aa1ab" stroke-width="2"/><path d="M20 36c6-5 14-5 20 0-6 5-14 5-20 0zm20 0l6-4v8z" fill="#fff"/>'},
+  {name:'초록 유리병', tip:'빈 병을 가게에 돌려주면 보증금을 받고, 병은 씻어서 다시 쓰여요.', svg:'<rect x="27" y="3" width="10" height="7" rx="1" fill="#0d6b44"/><path d="M28 10h8v12c7 3 10 8 10 14v20a5 5 0 0 1-5 5H23a5 5 0 0 1-5-5V36c0-6 3-11 10-14z" fill="#2fbf7a" stroke="#138a55" stroke-width="2"/><rect x="18" y="38" width="28" height="12" fill="#fff6d8"/><path d="M24 30v24" stroke="#d9ffe9" stroke-width="3" stroke-linecap="round"/>'},
+  {name:'갈색 유리병', tip:'유리병은 깨끗이 씻어서 꽃병이나 양념병으로 다시 써요.', svg:'<rect x="28" y="2" width="8" height="6" rx="1" fill="#e5b23a"/><path d="M29 8h6v16c5 2 8 6 8 11v22a5 5 0 0 1-5 5H26a5 5 0 0 1-5-5V35c0-5 3-9 8-11z" fill="#a0582a" stroke="#6e3816" stroke-width="2"/><rect x="21" y="40" width="22" height="10" fill="#ffe08a"/><path d="M26 33v22" stroke="#e7a777" stroke-width="3" stroke-linecap="round"/>'},
+  {name:'종이 상자', tip:'택배 상자는 다시 쓰거나, 테이프를 떼고 접어서 재활용해요.', svg:'<path d="M8 24l24-10 24 10v28l-24 10-24-10z" fill="#d49a5a"/><path d="M8 24l24-10 24 10-24 10z" fill="#e6b67b"/><path d="M20 19l24 10v8" stroke="#f3e2c2" stroke-width="5" fill="none"/><path d="M8 24l24 10 24-10M32 34v28" stroke="#a8702f" stroke-width="2" fill="none"/>'},
+  {name:'신문지', tip:'다 읽은 신문지는 포장지나 청소할 때 한 번 더 써요.', svg:'<path d="M10 14h40l4 4v36H14l-4-4z" fill="#f2f2ec" stroke="#9a9a90" stroke-width="2"/><rect x="16" y="20" width="32" height="7" fill="#555"/><path d="M16 33h14M16 38h14M16 43h14M16 48h14" stroke="#9a9a90" stroke-width="2.5"/><rect x="34" y="32" width="14" height="17" fill="#b9c4cc"/>'},
+  {name:'비닐봉지', tip:'장 볼 때 장바구니를 챙기면 비닐봉지가 필요 없어요.', svg:'<path d="M18 24c0-10 4-14 8-14s6 6 6 14M32 24c0-8 2-14 6-14s8 4 8 14" fill="none" stroke="#c8d3e0" stroke-width="4"/><path d="M12 22h40l-4 36a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4z" fill="#f4f8fc" stroke="#b6c3d3" stroke-width="2"/><path d="M22 32l4 20M34 30l2 22" stroke="#d6e0ea" stroke-width="2"/>'},
+  {name:'과자 봉지', tip:'낱개 포장 대신 큰 봉지 하나를 사서 나눠 먹으면 포장 쓰레기가 줄어요.', svg:'<path d="M14 8l4 3 4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3v46l-4 3-4-3-4 3-4-3-4 3-4-3-4 3-4-3-4 3z" fill="#ff5a7a"/><circle cx="32" cy="33" r="11" fill="#ffd23f"/><path d="M27 33h10M32 28v10" stroke="#ff8a3d" stroke-width="3" stroke-linecap="round"/><path d="M14 17h36M14 50h36" stroke="#fff" stroke-width="2" opacity=".6"/>'},
+  {name:'빨대', tip:'빨대 없이 마시거나, 씻어 쓰는 다회용 빨대를 써요.', svg:'<path d="M22 60L34 18l14-10" fill="none" stroke="#ff5a7a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 53l3-10M30 33l2-7" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'},
+  {name:'일회용 숟가락', tip:'배달 음식을 시킬 때 "일회용 수저는 빼 주세요"를 눌러요.', svg:'<ellipse cx="32" cy="18" rx="10" ry="13" fill="#f4f6f8" stroke="#aab4bf" stroke-width="2"/><rect x="29" y="28" width="6" height="32" rx="3" fill="#f4f6f8" stroke="#aab4bf" stroke-width="2"/><ellipse cx="29" cy="15" rx="3" ry="5" fill="#fff"/>'}
+];
+const imgs = KINDS.map(k => { const i = new Image(); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' + k.svg + '</svg>'); return i; });
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const cv = $('cv'), ctx = cv.getContext('2d');
+const FOV = 1.25, CAMH = 3, REACH = 30, YAW_MAX = .85, SINK_T = 3.4;
+const KEY = 'sonamu-trash-island-records';
+let W = 0, H = 0, dpr = 1;
+let phase = 'menu', dur = 60, tl = 60, count = 0, yaw = 0, steer = 0, items = [], flyers = [], pile = [], sinkT = 0, spawnT = 0, seen = new Set(), tipsSeen = [], nextId = 1, net = null, lastRecord = null, clearArm = 0;
+const clouds = Array.from({length: 7}, (_, i) => ({a: -1.6 + i * .5 + rnd(-.1, .1), y: rnd(.05, .22), s: rnd(.8, 1.4)}));
+const islandBits = Array.from({length: 70}, () => ({x: rnd(-1, 1), h: Math.random(), k: Math.random() * KINDS.length | 0, r: rnd(-.6, .6)}));
+
+function resize() {
+  dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+}
+addEventListener('resize', resize); resize();
+
+function load() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (_) { return []; } }
+function save(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (_) {} }
+
+let toastT = 0;
+function toast(html) { const t = $('toast'); t.innerHTML = html; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+
+/* ---------- 투영 ---------- */
+function focal() { return (W / 2) / Math.tan(FOV / 2); }
+function horizon(t) { return H * .36 + Math.sin(t * 1.3) * 5; }
+function project(a, d, t) {
+  const rel = a - yaw, f = focal();
+  if (Math.abs(rel) > FOV / 2 + .35) return null;
+  return {x: W / 2 + Math.tan(rel) * f, y: horizon(t) + CAMH * f / d, s: Math.min(1.7 * f / d, H * .3)};
+}
+
+/* ---------- 게임 흐름 ---------- */
+function start() {
+  phase = 'play'; tl = dur; count = 0; yaw = 0; items = []; flyers = []; pile = []; sinkT = 0; spawnT = 0; seen = new Set(); tipsSeen = []; net = null;
+  for (let i = 0; i < 6; i++) spawn(rnd(18, 50));
+  $('startOv').classList.remove('on'); $('endOv').classList.remove('on');
+  document.body.className = 'playing';
+  updateHud();
+  toast('가까이 다가온 쓰레기를 <b>콕</b> 눌러 건져요!');
+}
+function spawn(d) {
+  items.push({id: nextId++, k: Math.random() * KINDS.length | 0, a: rnd(-.55, .55) + yaw * .4, va: rnd(-.05, .05), d: d || rnd(48, 58), v: rnd(4.5, 7.5), ph: rnd(0, 6), rot: rnd(-.4, .4)});
+}
+function updateHud() {
+  $('time').textContent = Math.ceil(Math.max(0, tl));
+  $('timeBox').classList.toggle('low', phase === 'play' && tl <= 10);
+  $('count').textContent = count;
+}
+function grab(it, p) {
+  items = items.filter(x => x !== it);
+  count++;
+  flyers.push({k: it.k, x: p.x, y: p.y, s: p.s, t: 0});
+  net = {x: p.x, y: p.y, t: 0};
+  if (!seen.has(it.k)) {
+    seen.add(it.k); tipsSeen.push(it.k);
+    toast('<b>' + KINDS[it.k].name + '</b> 건졌다! ' + KINDS[it.k].tip);
+  }
+  updateHud();
+}
+function endGame() {
+  phase = 'sink'; sinkT = 0; document.body.className = 'sinking'; steer = 0;
+  $('toast').classList.remove('on');
+}
+function showResult() {
+  phase = 'result'; document.body.className = '';
+  const name = (($('name').value || '').replace(/[<>&"'\n\r\t]/g, '').trim().slice(0, 8)) || '이름 없음';
+  const list = load();
+  const rec = {n: name, c: count, t: dur, d: new Date().toISOString().slice(0, 10), id: Date.now()};
+  list.push(rec); list.sort((a, b) => b.c - a.c || a.id - b.id); save(list.slice(0, 50)); lastRecord = rec.id;
+  const rank = list.findIndex(r => r.id === rec.id) + 1;
+  $('endCount').textContent = count;
+  $('endT').textContent = count ? '배가 가라앉았어요!' : '배가 가라앉았어요…';
+  $('endRank').innerHTML = esc(name) + ' 님의 기록은 이 기기에서 <b>' + rank + '등</b>이에요' + (rank === 1 && list.length > 1 ? ' — 최고 기록이에요!' : '');
+  $('tips').innerHTML = tipsSeen.length
+    ? tipsSeen.map(k => '<li><img src="' + imgs[k].src + '" alt=""><span><b>' + KINDS[k].name + '</b> · ' + KINDS[k].tip + '</span></li>').join('')
+    : '<li>이번에는 쓰레기를 건지지 못했어요. 다음엔 가까이 온 쓰레기를 콕 눌러 봐요!</li>';
+  renderRank();
+  $('endOv').classList.add('on');
+}
+function renderRank() {
+  const list = load().slice(0, 10);
+  $('rank').innerHTML = list.length
+    ? list.map((r, i) => '<tr' + (r.id === lastRecord ? ' class="new"' : '') + '><td>' + (i + 1) + '등</td><td>' + esc(r.n) + '</td><td class="muted">' + esc(r.d) + ' · ' + (r.t / 60 === 1 ? '1분' : r.t === 90 ? '1분 30초' : '2분') + '</td><td class="n">' + (+r.c) + '개</td></tr>').join('')
+    : '<tr><td>아직 기록이 없어요</td></tr>';
+}
+
+/* ---------- 입력 ---------- */
+cv.addEventListener('pointerdown', e => {
+  if (phase !== 'play') return;
+  const t = performance.now() / 1000;
+  let best = null, bd = 1e9, far = false;
+  for (const it of items) {
+    const p = project(it.a, it.d, t); if (!p) continue;
+    const r = Math.max(p.s * .75, 34);
+    const dd = Math.hypot(e.clientX - p.x, e.clientY - (p.y - p.s * .35));
+    if (dd < r) { if (it.d <= REACH) { if (dd < bd) { bd = dd; best = {it, p}; } } else far = true; }
+  }
+  if (best) grab(best.it, best.p);
+  else if (far) toast('아직 너무 멀어요. 조금 더 가까이 오면 건져요!');
+});
+function bindSteer(el, dir) {
+  const on = e => { e.preventDefault(); steer = dir; el.classList.add('on'); };
+  const off = () => { if (steer === dir) steer = 0; el.classList.remove('on'); };
+  el.addEventListener('pointerdown', on);
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => el.addEventListener(ev, off));
+}
+bindSteer($('leftBtn'), -1); bindSteer($('rightBtn'), 1);
+addEventListener('keydown', e => { if (phase !== 'play') return; if (e.code === 'ArrowLeft' || e.code === 'KeyA') steer = -1; if (e.code === 'ArrowRight' || e.code === 'KeyD') steer = 1; });
+addEventListener('keyup', e => { if ((e.code === 'ArrowLeft' || e.code === 'KeyA') && steer < 0) steer = 0; if ((e.code === 'ArrowRight' || e.code === 'KeyD') && steer > 0) steer = 0; });
+document.querySelectorAll('#timeSeg button').forEach(b => b.addEventListener('click', () => {
+  dur = +b.dataset.v; document.querySelectorAll('#timeSeg button').forEach(x => x.classList.toggle('on', x === b));
+}));
+$('startBtn').addEventListener('click', start);
+$('againBtn').addEventListener('click', start);
+$('clearBtn').addEventListener('click', () => {
+  if (Date.now() - clearArm < 4000) { save([]); lastRecord = null; renderRank(); $('clearBtn').textContent = '기록을 지웠어요'; clearArm = 0; return; }
+  clearArm = Date.now(); $('clearBtn').textContent = '정말 지울까요? 한 번 더 누르면 모두 지워져요';
+  setTimeout(() => { if (clearArm && Date.now() - clearArm >= 4000) $('clearBtn').textContent = '기록 모두 지우기'; }, 4100);
+});
+
+/* ---------- 그리기 ---------- */
+function drawSky(t, hz) {
+  const g = ctx.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, '#6cc9f5'); g.addColorStop(1, '#c9eefc');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, hz + 2);
+  const sx = W / 2 + Math.tan(-.45 - yaw) * focal();
+  ctx.fillStyle = 'rgba(255,240,170,.5)'; ctx.beginPath(); ctx.arc(sx, hz * .32, 46, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff6c7'; ctx.beginPath(); ctx.arc(sx, hz * .32, 30, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.92)';
+  for (const c of clouds) {
+    const x = W / 2 + Math.tan(Math.max(-1.4, Math.min(1.4, c.a - yaw * .6 + t * .006))) * focal() * .7, y = hz * c.y * 2.4, s = c.s * Math.min(W, 900) / 900;
+    ctx.beginPath(); ctx.ellipse(x, y, 60 * s, 18 * s, 0, 0, 7); ctx.ellipse(x - 30 * s, y + 4 * s, 34 * s, 14 * s, 0, 0, 7); ctx.ellipse(x + 26 * s, y - 6 * s, 36 * s, 18 * s, 0, 0, 7); ctx.fill();
+  }
+}
+function drawSea(t, hz) {
+  const g = ctx.createLinearGradient(0, hz, 0, H); g.addColorStop(0, '#2a8fc4'); g.addColorStop(.5, '#1670a8'); g.addColorStop(1, '#0b4f80');
+  ctx.fillStyle = g; ctx.fillRect(0, hz, W, H - hz);
+  const f = focal();
+  ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 2;
+  for (let i = 0; i < 16; i++) {
+    const d = 60 / (1 + ((i + (t * .9) % 1) * .55));
+    const y = hz + CAMH * f / d, amp = 60 / d, wl = 900 / d + 20;
+    ctx.globalAlpha = Math.min(1, 6 / d); ctx.beginPath();
+    for (let x = -20; x <= W + 20; x += 16) ctx.lineTo(x, y + Math.sin(x / wl + t * 2 + i + yaw * 8) * amp);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+function drawIsland(t, hz) {
+  const p = project(0, 60, t); if (!p) return;
+  const w = W * .55, h = H * .07;
+  ctx.fillStyle = '#8c7a5c'; ctx.beginPath(); ctx.moveTo(p.x - w / 2, hz + 3);
+  ctx.bezierCurveTo(p.x - w * .3, hz - h * 1.2, p.x + w * .25, hz - h * 1.6, p.x + w / 2, hz + 3); ctx.fill();
+  for (const b of islandBits) {
+    const x = p.x + b.x * w * .42, top = hz - h * (1 - Math.abs(b.x)) * 1.25;
+    const y = hz - (hz - top) * b.h, s = 14 + (1 - b.h) * 6;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(b.r); ctx.drawImage(imgs[b.k], -s / 2, -s / 2, s, s); ctx.restore();
+  }
+  ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(p.x - w / 2, hz, w, 3);
+  ctx.font = Math.round(Math.max(14, W / 60)) + 'px Jua, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(13,42,64,.55)'; ctx.fillText('쓰레기 섬', p.x, hz - h * 1.6 - 6);
+}
+function drawItems(t) {
+  const list = items.map(it => ({it, p: project(it.a, it.d, t)})).filter(o => o.p).sort((a, b) => b.it.d - a.it.d);
+  for (const {it, p} of list) {
+    const bob = Math.sin(t * 2.2 + it.ph) * p.s * .08;
+    ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.ellipse(p.x, p.y, p.s * .55, p.s * .14, 0, 0, 7); ctx.fill();
+    if (it.d <= REACH && phase === 'play') { ctx.strokeStyle = 'rgba(255,210,63,.95)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(p.x, p.y, p.s * .62, p.s * .18, 0, 0, 7); ctx.stroke(); }
+    ctx.save(); ctx.translate(p.x, p.y - p.s * .35 + bob); ctx.rotate(it.rot + Math.sin(t + it.ph) * .12);
+    ctx.drawImage(imgs[it.k], -p.s / 2, -p.s / 2, p.s, p.s); ctx.restore();
+  }
+}
+function drawBoat(t, sink) {
+  const tipY = H * .8 + sink * H * .35, tipX = W / 2;
+  ctx.fillStyle = '#8a5a32';
+  ctx.beginPath(); ctx.moveTo(-10, H + 10); ctx.lineTo(W * .12, H * .93 + sink * H * .3); ctx.quadraticCurveTo(W * .3, tipY + H * .02, tipX, tipY);
+  ctx.quadraticCurveTo(W * .7, tipY + H * .02, W * .88, H * .93 + sink * H * .3); ctx.lineTo(W + 10, H + 10); ctx.fill();
+  ctx.fillStyle = '#b07a46';
+  ctx.beginPath(); ctx.moveTo(W * .16, H + 10); ctx.quadraticCurveTo(W * .32, tipY + H * .06, tipX, tipY + H * .045); ctx.quadraticCurveTo(W * .68, tipY + H * .06, W * .84, H + 10); ctx.fill();
+  ctx.strokeStyle = 'rgba(90,55,25,.5)'; ctx.lineWidth = 2;
+  for (let i = 1; i < 4; i++) { const y = tipY + H * .045 + i * (H - tipY) / 4; ctx.beginPath(); ctx.moveTo(W * .2, y); ctx.lineTo(W * .8, y); ctx.stroke(); }
+  ctx.strokeStyle = '#5e3a1c'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(W * .12, H * .93 + sink * H * .3); ctx.quadraticCurveTo(W * .3, tipY + H * .02, tipX, tipY); ctx.quadraticCurveTo(W * .7, tipY + H * .02, W * .88, H * .93 + sink * H * .3); ctx.stroke();
+  const n = Math.min(pile.length, 60), base = H - 6 + sink * H * .3, sz = Math.max(30, Math.min(52, W / 22));
+  for (let i = 0; i < n; i++) {
+    const b = pile[i], row = Math.floor(i / 8), col = i % 8;
+    const x = W / 2 + (col - 3.5) * sz * .62 + b.j * sz * .2, y = base - sz * .4 - row * sz * .42;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(b.r); ctx.drawImage(imgs[b.k], -sz / 2, -sz / 2, sz, sz); ctx.restore();
+  }
+}
+function drawNet(t) {
+  if (!net) return;
+  net.t += 1 / 60; const k = net.t < .12 ? net.t / .12 : Math.max(0, 1 - (net.t - .12) / .25);
+  if (net.t > .4) { net = null; return; }
+  const bx = W * .9, by = H + 20, x = bx + (net.x - bx) * k, y = by + (net.y - by) * k;
+  ctx.strokeStyle = '#6b4a2a'; ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(x, y); ctx.stroke();
+  ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 4; ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(x, y, 36, 22, -.3, 0, 7); ctx.fill(); ctx.stroke();
+}
+function drawFlyers(dt) {
+  for (let i = flyers.length - 1; i >= 0; i--) {
+    const f = flyers[i]; f.t += dt / .45;
+    const tx = W / 2 + rnd(-40, 40) * 0, ty = H * .92, e = Math.min(1, f.t);
+    const x = f.x + (tx - f.x) * e, y = f.y + (ty - f.y) * e - Math.sin(e * Math.PI) * H * .18, s = f.s + (48 - f.s) * e;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(e * 6); ctx.drawImage(imgs[f.k], -s / 2, -s / 2, s, s); ctx.restore();
+    if (f.t >= 1) { pile.push({k: f.k, r: rnd(-.6, .6), j: rnd(-1, 1)}); flyers.splice(i, 1); }
+  }
+}
+function drawSink(t, k) {
+  const top = H * (1.05 - k * 1.15);
+  ctx.fillStyle = 'rgba(11,79,128,.82)'; ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= W; x += 20) ctx.lineTo(x, top + Math.sin(x / 50 + t * 4) * 12);
+  ctx.lineTo(W, H); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.5)';
+  for (let i = 0; i < 24; i++) { const x = (i * 97 + t * 30) % W, y = H - ((t * 120 + i * 53) % (H - Math.max(0, top))); if (y > top) { ctx.beginPath(); ctx.arc(x, y, 4 + i % 4, 0, 7); ctx.fill(); } }
+  if (k > .25) {
+    ctx.globalAlpha = Math.min(1, (k - .25) * 3); ctx.font = Math.round(Math.max(30, W / 18)) + 'px Jua, sans-serif'; ctx.textAlign = 'center';
+    ctx.lineWidth = 8; ctx.strokeStyle = '#0b3554'; ctx.strokeText('배가 가라앉아요!', W / 2, H * .45); ctx.fillStyle = '#fff'; ctx.fillText('배가 가라앉아요!', W / 2, H * .45);
+    ctx.globalAlpha = 1;
+  }
+}
+
+let last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05, (now - last) / 1000); last = now; const t = now / 1000;
+  if (phase === 'play') {
+    tl -= dt; yaw = Math.max(-YAW_MAX, Math.min(YAW_MAX, yaw + steer * 1.1 * dt));
+    spawnT -= dt;
+    if (spawnT <= 0 && items.length < 16) { spawn(); spawnT = rnd(.45, .85); }
+    for (const it of items) { it.d -= it.v * dt; it.a += it.va * dt; }
+    items = items.filter(it => it.d > 4.5);
+    updateHud();
+    if (tl <= 0) { tl = 0; updateHud(); endGame(); }
+  } else if (phase === 'sink') {
+    sinkT += dt; for (const it of items) it.d -= it.v * dt * .3;
+    if (sinkT >= SINK_T) showResult();
+  } else if (phase === 'menu' || phase === 'result') {
+    yaw = Math.sin(t * .15) * .25;
+    if (!items.length || Math.random() < .02 && items.length < 8) spawn();
+    for (const it of items) it.d -= it.v * .5 * dt; items = items.filter(it => it.d > 4);
+  }
+  const k = phase === 'sink' ? Math.min(1, sinkT / (SINK_T * .8)) : 0;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const roll = Math.sin(t * 1.1) * .012 + k * k * .22;
+  ctx.save();
+  ctx.translate(W / 2, H / 2); ctx.rotate(roll); ctx.scale(1 + k * .15, 1 + k * .15); ctx.translate(-W / 2, -H / 2 + k * H * .06);
+  const hz = horizon(t);
+  drawSky(t, hz); drawSea(t, hz); drawIsland(t, hz); drawItems(t);
+  drawBoat(t, k); drawFlyers(dt); drawNet(t);
+  ctx.restore();
+  if (phase === 'sink') drawSink(t, k);
+}
+
+/* 시작 화면 그림 */
+$('art').innerHTML = '<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cc9f5"/><stop offset="1" stop-color="#c9eefc"/></linearGradient></defs><rect width="400" height="120" rx="18" fill="url(#sk)"/><rect y="56" width="400" height="64" fill="#1670a8"/><path d="M120 58 Q200 22 280 58z" fill="#8c7a5c"/>' +
+  [0, 9, 3, 11, 5, 1].map((k, i) => '<g transform="translate(' + (140 + i * 20) + ',' + (34 + (i % 2) * 6) + ') scale(.3)">' + KINDS[k].svg + '</g>').join('') +
+  '<path d="M40 120 Q120 92 200 86 Q280 92 360 120z" fill="#8a5a32"/><path d="M80 120 Q140 100 200 96 Q260 100 320 120z" fill="#b07a46"/>' +
+  [[2, 60, 70], [7, 300, 66], [12, 110, 64]].map(([k, x, y]) => '<g transform="translate(' + x + ',' + y + ') scale(.42)">' + KINDS[k].svg + '</g>').join('');
+
+Promise.all(imgs.map(i => i.decode ? i.decode().catch(() => {}) : null)).then(() => requestAnimationFrame(frame));
+if (location.hash === '#test') window.__ti = {get: () => ({phase, count, tl, items: items.length}), setTl: v => tl = v, near: () => { const t = performance.now() / 1000; const it = items.filter(i => i.d <= REACH && i.d > 8).sort((a, b) => a.d - b.d)[0]; if (!it) return null; const p = project(it.a, it.d, t); return p && [p.x, p.y - p.s * .35]; }, grabNear: () => { const t = performance.now() / 1000; const it = items.filter(i => i.d <= REACH).sort((a, b) => a.d - b.d)[0]; if (it) { const p = project(it.a, it.d, t); if (p) grab(it, p); } }};
+}
+</script>
+</body>
+</html>

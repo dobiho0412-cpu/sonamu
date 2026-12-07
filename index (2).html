@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>소나무반 게임방</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:linear-gradient(180deg,#5cc8f2,#0b4f80);color:#0d2a40;font:17px/1.5 "Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;padding:clamp(20px,5vw,48px) 16px}
+h1{font-family:Jua,sans-serif;font-weight:400;color:#fff;text-align:center;font-size:clamp(34px,8vw,52px);margin:0 0 6px;text-shadow:0 3px 0 rgba(0,0,0,.2)}
+.sub{color:#eaf6ff;text-align:center;margin:0 0 24px}
+.list{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+a.game{display:flex;flex-direction:column;gap:6px;background:#fff;border-radius:22px;padding:20px;text-decoration:none;color:inherit;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+a.game:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
+a.game:focus-visible{outline:4px solid #ffd23f;outline-offset:3px}
+.game h2{font-family:Jua,sans-serif;font-weight:400;font-size:28px;margin:0}
+.tag{align-self:flex-start;background:#ffd23f;border-radius:999px;padding:0 10px;font-size:14px}
+.go{margin-top:auto;font-family:Jua,sans-serif;font-size:20px;color:#ff6b4a}
+</style>
+</head>
+<body>
+<h1>소나무반 게임방</h1>
+<p class="sub">하고 싶은 게임을 눌러요</p>
+<div class="list">
+  <a class="game" href="ocean-clean.html">
+    <span class="tag">혼자 하기</span>
+    <h2>해양 쓰레기 없애기</h2>
+    <p>떠다니는 쓰레기 10개를 분리수거하고 쓰레기 보스를 물리쳐요.</p>
+    <span class="go">시작하기 →</span>
+  </a>
+  <a class="game" href="ocean-battle.html">
+    <span class="tag">팀 대결 · 최대 10대10</span>
+    <h2>바다 청소 대작전</h2>
+    <p>A팀과 B팀이 바닷속 쓰레기를 주워 우리 기지에서 분리수거해요.</p>
+    <span class="go">시작하기 →</span>
+  </a>
+  <a class="game" href="trash-island.html">
+    <span class="tag">혼자 하기 · 기록 도전</span>
+    <h2>쓰레기 섬 대청소</h2>
+    <p>배를 타고 쓰레기 섬으로! 시간 안에 쓰레기를 많이 건지고 쓰레기 줄이는 방법도 알아봐요.</p>
+    <span class="go">시작하기 →</span>
+  </a>
+</div>
+</body>
+</html>
