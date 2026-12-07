@@ -75,6 +75,11 @@ button{cursor:pointer}
 .act.fire{width:116px;height:116px;background:#7fdcff;font-size:22px}
 .act.fire.off{background:rgba(255,255,255,.6)}
 .act.item.has{background:var(--gold)}
+.act.net{grid-column:1;grid-row:2;background:rgba(255,255,255,.6)}
+.act.net.ready{background:#b8f5d0}
+.act.item{grid-column:1;grid-row:3}
+.act.fire{grid-column:2;grid-row:2/4}
+.act.shop{grid-row:1}
 .act.shop{background:#ffd9a8;grid-column:1/3;width:auto;height:54px;border-radius:16px;padding:0 22px;display:none}
 .act.shop.show{display:flex}
 .act:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
@@ -89,8 +94,8 @@ button{cursor:pointer}
 .sp-bins button:active{background:var(--gold)}
 .ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(3,20,38,.6);padding:16px;z-index:30}
 .ov.on{display:flex}
-.shop{width:min(100%,640px)}
-.shopgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.shop{width:min(100%,780px)}
+.shopgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
 .sitem{background:#f3f8fc;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:4px;align-items:center}
 .sitem svg{width:56px;height:56px}
 .sitem h3{margin:0;font-size:20px}
@@ -106,7 +111,8 @@ button{cursor:pointer}
 #rot{position:fixed;inset:0;background:var(--deep);color:#fff;display:none;align-items:center;justify-content:center;text-align:center;font-family:Jua,sans-serif;font-size:26px;z-index:40;padding:20px}
 @media (orientation:portrait) and (max-width:820px){#game.on~#rot{display:flex}}
 @media(max-width:900px){#sortPanel{width:min(380px,calc(100vw - 440px));min-width:280px}#dpad{transform:scale(.85);transform-origin:left bottom}.acts{transform:scale(.85);transform-origin:right bottom}}
-@media(max-width:600px){.teams,.shopgrid,.restbl{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.shopgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.teams,.restbl{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 </head>
@@ -142,8 +148,9 @@ button{cursor:pointer}
   <div class="rules"><b>게임 방법</b><ul>
     <li>방향키로 헤엄쳐 쓰레기 위를 지나가면 주워요. 가방이 꽉 차면 더 못 주워요.</li>
     <li>우리 팀 기지에 들어가면 분리수거판이 나와요. 알맞은 통을 누르면 <b>10코인</b>과 팀 점수 1점!</li>
-    <li>기지의 <b>상점</b>에서 코인으로 물대포·오리발·큰 가방을 사요. 물대포에 맞은 상대는 잠깐 멈추고 쓰레기를 떨어뜨려요.</li>
-    <li>쓰레기를 주우면 가끔 아이템(빠른 물살·쓰레기 자석·거품 방패)이 나와요.</li>
+    <li>기지의 <b>상점</b>에서 코인으로 물대포·오리발·큰 가방·그물을 사요. 물대포에 맞은 상대는 잠깐 멈추고 쓰레기를 떨어뜨려요.</li>
+    <li>쓰레기를 주우면 가끔 아이템(빠른 물살·<b>속도 물약</b>·쓰레기 자석·거품 방패)이 나와요. 속도 물약을 마시면 6초 동안 2배로 빨라져요.</li>
+    <li><b>그물</b>을 던지면 주변 쓰레기를 한 번에 5개까지 건져요. 한 번 쓰면 20초 뒤에 다시 쓸 수 있어요. 그물은 가끔 주워서 얻거나 상점에서 살 수 있어요.</li>
     <li>시간이 끝났을 때 분리수거를 더 많이 한 팀이 이겨요.</li>
   </ul></div>
   <button class="btn" id="goBtn" hidden>게임 시작</button>
@@ -169,6 +176,7 @@ button{cursor:pointer}
   </div>
   <div class="acts" id="acts">
     <button class="act shop" id="shopBtn">상점 열기</button>
+    <button class="act net" id="netBtn">그물<small id="netSub">없음</small></button>
     <button class="act item" id="itemBtn">아이템<small id="itemName">없음</small></button>
     <button class="act fire off" id="fireBtn">물대포<small id="fireSub">상점에서 사요</small></button>
   </div>
@@ -227,12 +235,16 @@ const SHOP = {
   fin: {name:'오리발', price:[20,40,60], desc:['헤엄 속도가 빨라져요','더 빨라져요','가장 빨라요','최고 단계예요'],
         icon:'<path d="M20 8h10v20l10 26c2 5-2 8-7 8H15c-5 0-8-4-6-8l11-26z" fill="#ffd23f" stroke="#c79a00" stroke-width="2"/><path d="M15 50l5-12M25 52V38M35 50l-5-12" stroke="#c79a00" stroke-width="2"/>'},
   bag: {name:'큰 가방', price:[30,50,80], desc:['쓰레기를 한 번에 2개 들어요','한 번에 3개 들어요','한 번에 4개 들어요','최고 단계예요'],
-        icon:'<path d="M22 18c0-8 4-12 10-12s10 4 10 12" fill="none" stroke="#7a4a1f" stroke-width="4"/><rect x="10" y="18" width="44" height="40" rx="10" fill="#c98a3c"/><rect x="18" y="30" width="28" height="14" rx="4" fill="#e6b67b"/><circle cx="32" cy="37" r="3" fill="#7a4a1f"/>'}
+        icon:'<path d="M22 18c0-8 4-12 10-12s10 4 10 12" fill="none" stroke="#7a4a1f" stroke-width="4"/><rect x="10" y="18" width="44" height="40" rx="10" fill="#c98a3c"/><rect x="18" y="30" width="28" height="14" rx="4" fill="#e6b67b"/><circle cx="32" cy="37" r="3" fill="#7a4a1f"/>'},
+  net: {name:'그물', price:[40], max:1, desc:['주변 쓰레기를 한 번에 5개까지 건져요. 20초마다 다시 써요','이미 가지고 있어요'],
+        icon:'<path d="M8 10h48l-8 44H16z" fill="#e8fbff" stroke="#1fa36b" stroke-width="3"/><path d="M14 22h36M16 34h32M18 46h28M24 10l4 44M40 10l-4 44M32 10v44" stroke="#1fa36b" stroke-width="2"/><path d="M56 10l6-6" stroke="#7a4a1f" stroke-width="4" stroke-linecap="round"/>'}
 };
+const NET_CD = 20, NET_N = 5, NET_R = 260;
 const ITEMS = [
   {name:'빠른 물살', dur:6, msg:'6초 동안 엄청 빨라져요!'},
   {name:'쓰레기 자석', dur:8, msg:'8초 동안 멀리 있는 쓰레기도 빨려 와요!'},
-  {name:'거품 방패', dur:15, msg:'물대포를 한 번 막아 줘요!'}
+  {name:'거품 방패', dur:15, msg:'물대포를 한 번 막아 줘요!'},
+  {name:'속도 물약', dur:6, msg:'6초 동안 이동 속도가 2배!'}
 ];
 const GUN_CD = [0, 1.1, .8, .55], GUN_LIFE = [0, .55, .7, .85], GUN_STUN = [0, 1.3, 1.6, 2];
 const TEAMS = [{name:'A팀', color:'#2f80ed', dark:'#1b4f99'}, {name:'B팀', color:'#ff7a3d', dark:'#b54a17'}];
@@ -276,7 +288,7 @@ class Host {
   bcast(m) { this.conns.forEach(c => c.send(m)); }
   to(p, msg, k) { this.conns.forEach(c => { if (c.pid === p.id) c.send({t:'e', m: msg, k: k || ''}); }); }
   resetPlayer(p) {
-    Object.assign(p, {ix:0, iy:0, fx: p.team ? -1 : 1, fy:0, carry:[], coins:0, lv:{gun:0, fin:0, bag:0}, item:-1, eff:[0,0,0], stun:0, cd:0, sorts:0});
+    Object.assign(p, {ix:0, iy:0, fx: p.team ? -1 : 1, fy:0, carry:[], coins:0, lv:{gun:0, fin:0, bag:0, net:0}, item:-1, eff:[0,0,0,0], stun:0, cd:0, ncd:0, nfx:0, sorts:0});
     p.x = p.team ? W - 75 : 75; p.y = rnd(170, 760);
   }
   handle(key, m) {
@@ -299,6 +311,7 @@ class Host {
       case 'i': if (p) { p.ix = num(m.x); p.iy = num(m.y); } break;
       case 'f': if (p) this.fire(p); break;
       case 'u': if (p) this.useItem(p); break;
+      case 'n': if (p) this.useNet(p); break;
       case 'sort': if (p) this.sort(p, m.cat); break;
       case 'buy': if (p) this.buy(p, m.w); break;
     }
@@ -327,6 +340,17 @@ class Host {
     const it = ITEMS[p.item]; p.eff[p.item] = it.dur; p.item = -1;
     this.to(p, it.name + ' 사용! ' + it.msg, 'good');
   }
+  useNet(p) {
+    if (this.phase !== 'play' || p.stun > 0) return;
+    if (!p.lv.net) { this.to(p, '그물이 없어요. 상점에서 사거나 쓰레기를 줍다 보면 얻을 수 있어요'); return; }
+    if (p.ncd > 0) { this.to(p, '그물은 ' + Math.ceil(p.ncd) + '초 뒤에 다시 쓸 수 있어요'); return; }
+    if (this.inBase(p)) { this.to(p, '기지 밖 바다에서 그물을 던져요!'); return; }
+    const near = this.trash.map(t => [t, Math.hypot(t.x - p.x, t.y - p.y)]).filter(a => a[1] < NET_R).sort((a, b) => a[1] - b[1]).slice(0, NET_N);
+    p.ncd = NET_CD; p.nfx = .6;
+    if (!near.length) { this.to(p, '그물에 걸린 쓰레기가 없어요. 쓰레기가 많은 곳에서 던져요!', 'bad'); return; }
+    near.forEach(([t]) => { this.trash.splice(this.trash.indexOf(t), 1); p.carry.push(t.k); });
+    this.to(p, '그물로 쓰레기 ' + near.length + '개를 건졌어요! 기지로 가서 분리수거해요', 'good');
+  }
   sort(p, cat) {
     if (this.phase !== 'play' || !this.inBase(p) || !p.carry.length || !catOf(cat)) return;
     const k = KINDS[p.carry.shift()];
@@ -341,7 +365,7 @@ class Host {
   buy(p, w) {
     const s = SHOP[w]; if (!s || this.phase !== 'play' || !this.inBase(p)) return;
     const lv = p.lv[w];
-    if (lv >= 3) { this.to(p, '이미 최고 단계예요'); return; }
+    if (lv >= (s.max || 3)) { this.to(p, w === 'net' ? '그물은 이미 가지고 있어요' : '이미 최고 단계예요'); return; }
     if (p.coins < s.price[lv]) { this.to(p, '코인이 ' + (s.price[lv] - p.coins) + '개 부족해요', 'bad'); return; }
     p.coins -= s.price[lv]; p.lv[w]++;
     this.to(p, s.name + ' ' + p.lv[w] + '단계를 샀어요!', 'good');
@@ -358,12 +382,13 @@ class Host {
     const cap = p => 1 + p.lv.bag;
     for (const p of this.players.values()) {
       p.cd = Math.max(0, p.cd - dt); p.stun = Math.max(0, p.stun - dt);
-      for (let i = 0; i < 3; i++) p.eff[i] = Math.max(0, p.eff[i] - dt);
+      for (let i = 0; i < 4; i++) p.eff[i] = Math.max(0, p.eff[i] - dt);
+      p.ncd = Math.max(0, p.ncd - dt); p.nfx = Math.max(0, p.nfx - dt);
       if (p.stun <= 0) {
         let x = p.ix, y = p.iy; const l = Math.hypot(x, y);
         if (l > .1) {
           x /= l; y /= l; p.fx = x; p.fy = y;
-          const sp = 230 * (1 + .18 * p.lv.fin) * (p.eff[0] > 0 ? 1.55 : 1);
+          const sp = 230 * (1 + .18 * p.lv.fin) * (p.eff[3] > 0 ? 2 : p.eff[0] > 0 ? 1.55 : 1);
           p.x = Math.max(26, Math.min(W - 26, p.x + x * sp * dt));
           p.y = Math.max(46, Math.min(H - 36, p.y + y * sp * dt));
         }
@@ -374,7 +399,8 @@ class Host {
         const t = this.trash[i];
         if (Math.hypot(t.x - p.x, t.y - p.y) < r) {
           this.trash.splice(i, 1); p.carry.push(t.k);
-          if (p.item < 0 && Math.random() < .2) { p.item = Math.random() * 3 | 0; this.to(p, '아이템 발견! ' + ITEMS[p.item].name + ' — 아이템 버튼을 눌러 써요', 'good'); }
+          if (!p.lv.net && Math.random() < .05) { p.lv.net = 1; this.to(p, '그물을 주웠어요! 그물 버튼을 눌러 주변 쓰레기를 한꺼번에 건져요', 'good'); }
+          else if (p.item < 0 && Math.random() < .22) { p.item = Math.random() * ITEMS.length | 0; this.to(p, '아이템 발견! ' + ITEMS[p.item].name + ' — 아이템 버튼을 눌러 써요', 'good'); }
           else if (p.carry.length >= cap(p)) this.to(p, '가방이 꽉 찼어요! 우리 기지로 가요');
         }
       }
@@ -405,12 +431,12 @@ class Host {
   }
   snap() {
     const base = {t:'s', tl: Math.ceil(this.tl), sc: this.sc,
-      p: [...this.players.values()].map(p => [p.id, Math.round(p.x), Math.round(p.y), p.team, p.fx < 0 ? 1 : 0, p.carry.length, p.stun > 0 ? 1 : 0, (p.eff[0] > 0 ? 1 : 0) | (p.eff[1] > 0 ? 2 : 0) | (p.eff[2] > 0 ? 4 : 0)]),
+      p: [...this.players.values()].map(p => [p.id, Math.round(p.x), Math.round(p.y), p.team, p.fx < 0 ? 1 : 0, p.carry.length, p.stun > 0 ? 1 : 0, (p.eff[0] > 0 ? 1 : 0) | (p.eff[1] > 0 ? 2 : 0) | (p.eff[2] > 0 ? 4 : 0) | (p.eff[3] > 0 ? 8 : 0) | (p.nfx > 0 ? 16 : 0)]),
       tr: this.trash.map(t => [t.id, Math.round(t.x), Math.round(t.y), t.k]),
       sh: this.shots.map(s => [Math.round(s.x), Math.round(s.y), s.team])};
     this.conns.forEach(c => {
       const p = c.pid != null ? this.players.get(c.pid) : null;
-      c.send(p ? {...base, me: {c: p.coins, lv: [p.lv.gun, p.lv.fin, p.lv.bag], cr: p.carry.slice(), it: p.item, cd: p.cd > 0 ? 1 : 0, cap: 1 + p.lv.bag}} : base);
+      c.send(p ? {...base, me: {c: p.coins, lv: [p.lv.gun, p.lv.fin, p.lv.bag, p.lv.net], cr: p.carry.slice(), it: p.item, cd: p.cd > 0 ? 1 : 0, cap: 1 + p.lv.bag, ncd: Math.ceil(p.ncd)}} : base);
     });
   }
   end() {
@@ -602,6 +628,7 @@ addEventListener('keydown', e => {
   if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; applyInput(); e.preventDefault(); }
   else if (e.code === 'Space') { fire(); e.preventDefault(); }
   else if (e.code === 'KeyE') useItem();
+  else if (e.code === 'KeyR') useNet();
   else if (e.code === 'KeyB') openShop();
   else if (/^Digit[1-5]$/.test(e.code)) doSort(CATS[+e.code.slice(5) - 1].id);
 });
@@ -610,12 +637,14 @@ setInterval(() => { if (!C.send) return; if (C.id != null) C.send({t:'i', x: inp
 setInterval(() => { if (!C.isHost && C.send && performance.now() - C.lastMsg > 12000) lost(); }, 2000);
 
 function fire() { if (C.send && C.id != null) C.send({t:'f'}); }
+function useNet() { if (C.send && C.id != null) C.send({t:'n'}); }
 function useItem() { if (C.send && C.id != null) C.send({t:'u'}); }
 function doSort(cat) { if (C.send && C.id != null && $('sortPanel').classList.contains('on')) C.send({t:'sort', cat}); }
 let fireHold = 0;
 $('fireBtn').addEventListener('pointerdown', e => { e.preventDefault(); fire(); clearInterval(fireHold); fireHold = setInterval(fire, 180); });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('fireBtn').addEventListener(ev, () => clearInterval(fireHold)));
 $('itemBtn').addEventListener('pointerdown', e => { e.preventDefault(); useItem(); });
+$('netBtn').addEventListener('pointerdown', e => { e.preventDefault(); useNet(); });
 $('spBins').innerHTML = CATS.map((c, i) => '<button data-cat="' + c.id + '"><img src="' + binImgs[i].src + '" alt="">' + c.name + '</button>').join('');
 $('spBins').querySelectorAll('button').forEach(b => b.addEventListener('click', () => doSort(b.dataset.cat)));
 
@@ -626,9 +655,9 @@ $('shopClose').addEventListener('click', () => $('shopOv').classList.remove('on'
 function renderShop() {
   const me = C.state && C.state.me; if (!me) return;
   $('shopCoins').textContent = me.c;
-  const html = ['gun', 'fin', 'bag'].map((w, i) => {
-    const s = SHOP[w], lv = me.lv[i], max = lv >= 3, price = s.price[lv];
-    return '<div class="sitem"><svg viewBox="0 0 64 64">' + s.icon + '</svg><h3>' + s.name + '</h3><div class="lv">지금 ' + lv + '단계 / 3단계</div><div class="ds">' + s.desc[lv] + '</div>' +
+  const html = ['gun', 'fin', 'bag', 'net'].map((w, i) => {
+    const s = SHOP[w], lv = me.lv[i], mx = s.max || 3, max = lv >= mx, price = s.price[lv];
+    return '<div class="sitem"><svg viewBox="0 0 64 64">' + s.icon + '</svg><h3>' + s.name + '</h3><div class="lv">' + (mx === 1 ? (lv ? '가지고 있어요' : '아직 없어요') : '지금 ' + lv + '단계 / 3단계') + '</div><div class="ds">' + s.desc[lv] + '</div>' +
       '<button class="btn' + (max ? ' ghost' : ' blue') + '" data-w="' + w + '"' + (max || me.c < price ? ' disabled' : '') + '>' + (max ? '완성!' : price + '코인') + '</button></div>';
   }).join('');
   if ($('shopGrid').dataset.h !== html) {
@@ -660,6 +689,8 @@ function hud() {
   $('fireSub').textContent = me.lv[0] ? me.lv[0] + '단계' : '상점에서 사요';
   $('itemBtn').classList.toggle('has', me.it >= 0);
   $('itemName').textContent = me.it >= 0 ? ITEMS[me.it].name : '없음';
+  $('netBtn').classList.toggle('ready', !!me.lv[3] && !me.ncd);
+  $('netSub').textContent = !me.lv[3] ? '없음' : me.ncd ? me.ncd + '초' : '던지기!';
 }
 
 /* ================= 그리기 ================= */
@@ -715,6 +746,7 @@ function drawDiver(x, y, team, flip, t, me, stun, fl, name, carry) {
   if (me) { ctx.fillStyle = 'rgba(255,210,63,.35)'; ctx.beginPath(); ctx.ellipse(x, y + 4, 52, 34, 0, 0, 7); ctx.fill(); }
   ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1);
   ctx.globalAlpha = stun ? .55 : 1;
+  if (fl & 8) { ctx.strokeStyle = 'rgba(200,120,255,.85)'; ctx.lineWidth = 4; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-48 - i * 4, -16 + i * 10); ctx.lineTo(-100 - i * 6, -16 + i * 10); ctx.stroke(); } }
   if (fl & 1) { ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 3; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-50 - i * 6, -10 + i * 10); ctx.lineTo(-80 - i * 6, -10 + i * 10); ctx.stroke(); } }
   const wv = stun ? 0 : Math.sin(t * 10) * .35;
   ctx.fillStyle = TEAMS[team].dark;
@@ -728,6 +760,8 @@ function drawDiver(x, y, team, flip, t, me, stun, fl, name, carry) {
   ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(22, -12); ctx.lineTo(20, -26); ctx.stroke();
   ctx.strokeStyle = '#ffd7b0'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(10, 6); ctx.lineTo(30, 12); ctx.stroke();
   ctx.restore();
+  if (fl & 16) { const r = 60 + (t * 400 % 200); ctx.strokeStyle = 'rgba(184,245,208,.9)'; ctx.lineWidth = 4; ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.arc(x, y, Math.min(260, r), 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+  if (fl & 8) { ctx.fillStyle = '#c98cff'; for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.1; ctx.beginPath(); ctx.arc(x + Math.cos(a) * 30, y + Math.sin(a) * 18, 4, 0, 7); ctx.fill(); } }
   if (fl & 4) { ctx.strokeStyle = 'rgba(190,240,255,.9)'; ctx.fillStyle = 'rgba(190,240,255,.18)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 44, 0, 7); ctx.fill(); ctx.stroke(); }
   if (stun) { ctx.fillStyle = '#ffd23f'; for (let i = 0; i < 3; i++) { const a = t * 5 + i * 2.1; ctx.beginPath(); ctx.arc(x + Math.cos(a) * 26, y - 30 + Math.sin(a) * 8, 5, 0, 7); ctx.fill(); } }
   ctx.font = '17px Jua, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(4,25,45,.8)';
